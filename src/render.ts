@@ -1,22 +1,25 @@
 import type { StationId } from './data/resume';
 import { clamp } from './sim/math';
+import type { ExpZone } from './ui/sections';
 
-export interface TrackMilestone {
+export type WorldZone = 'overview' | ExpZone | 'outro';
+export type DriveMode = 'IDLE' | 'CRUISE' | 'REVERSE' | 'AUTOPILOT';
+
+export interface WorldMilestone {
   id: StationId;
   label: string;
   progress: number;
 }
 
-export type TrackMode = 'IDLE' | 'CRUISE' | 'REVERSE' | 'AUTOPILOT';
-
-export interface TrackTelemetry {
+export interface WorldTelemetry {
   distM: number;
   velocityMs: number;
   pitchDeg: number;
-  mode: TrackMode;
+  mode: DriveMode;
+  zone: WorldZone;
 }
 
-const TRACK_LENGTH_M = 120;
+const TRACK_LENGTH_M = 240;
 
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
@@ -36,14 +39,16 @@ function roundRectPath(
   ctx.closePath();
 }
 
-export class TrackRenderer {
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export class WorldRenderer {
   private ctx: CanvasRenderingContext2D;
   private dpr = 1;
   private W = 1;
   private H = 1;
 
-  private milestones: TrackMilestone[] = [];
-  private activeId: StationId = 'overview';
   private targetP = 0;
   private p = 0;
   private vel = 0;
@@ -52,16 +57,22 @@ export class TrackRenderer {
   private scanDir = 1;
   private autoScrolling = false;
 
-  // 2D spring-damper chassis suspension state
+  // Smoothly blended theme weights (0..1) driven by active chapter
+  private zone: WorldZone = 'overview';
+  private wAutonomy = 1;
+  private wTeaching = 0;
+  private wNetwork = 0;
+  private wSystems = 0;
+  private glitchEnergy = 0;
+
+  // 2D spring-damper suspension
   private pitchOffset = 0;
   private pitchVel = 0;
   private heave = 0;
   private heaveVel = 0;
 
-  private dragging = false;
-  private hoverX: number | null = null;
-
-  onSeek: (progress: number, smooth: boolean) => void = () => {};
+  private milestones: WorldMilestone[] = [];
+  private activeId: StationId = 'overview';
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -70,11 +81,18 @@ export class TrackRenderer {
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     window.addEventListener('resize', () => this.resize());
-    this.bindInput();
   }
 
-  setMilestones(list: TrackMilestone[]): void {
+  setMilestones(list: WorldMilestone[]): void {
     this.milestones = list;
+  }
+
+  setActiveStation(id: StationId): void {
+    this.activeId = id;
+  }
+
+  setZone(zone: WorldZone): void {
+    this.zone = zone;
   }
 
   setTargetProgress(progress: number, autoScrolling: boolean): void {
@@ -82,8 +100,8 @@ export class TrackRenderer {
     this.autoScrolling = autoScrolling;
   }
 
-  setActiveStation(id: StationId): void {
-    this.activeId = id;
+  triggerGlitch(intensity = 1): void {
+    this.glitchEnergy = Math.max(this.glitchEnergy, clamp(intensity, 0.2, 1));
   }
 
   resize(): void {
@@ -97,129 +115,81 @@ export class TrackRenderer {
     if (this.canvas.height !== bh) this.canvas.height = bh;
   }
 
-  private padX(): number {
-    return clamp(this.W * 0.055, 28, 68);
-  }
-
-  private trackWidth(): number {
-    return Math.max(1, this.W - this.padX() * 2);
-  }
-
-  private progressToX(p: number): number {
-    return this.padX() + clamp(p, 0, 1) * this.trackWidth();
-  }
-
-  private xToProgress(sx: number): number {
-    return clamp((sx - this.padX()) / this.trackWidth(), 0, 1);
-  }
-
-  /** Smooth rolling proving-ground elevation curve in canvas pixels. */
-  private terrainY(nx: number): number {
-    const base = this.H * 0.74;
-    const amp = Math.min(10.5, this.H * 0.11);
+  /** Continuous terrain elevation in screen Y (flattens in Teaching/Networks/Systems, rolls in Autonomy). */
+  private roadY(worldX: number): number {
+    const base = this.H * 0.86;
+    const hillWeight = 0.28 + 0.72 * this.wAutonomy;
+    const amp = Math.min(34, this.H * 0.055) * hillWeight;
+    const u = worldX * 0.0042;
     const wave =
-      Math.sin(nx * Math.PI * 3.4 + 0.35) * 0.52 +
-      Math.sin(nx * Math.PI * 7.8 - 0.9) * 0.26 +
-      Math.cos(nx * Math.PI * 1.9) * 0.22;
+      Math.sin(u * 1.4 + 0.4) * 0.55 +
+      Math.sin(u * 3.1 - 0.8) * 0.28 +
+      Math.cos(u * 0.85) * 0.17;
     return base - wave * amp;
   }
 
-  private terrainSlope(nx: number): number {
-    const eps = 0.004;
-    const x1 = this.progressToX(clamp(nx - eps, 0, 1));
-    const x2 = this.progressToX(clamp(nx + eps, 0, 1));
-    const y1 = this.terrainY(clamp(nx - eps, 0, 1));
-    const y2 = this.terrainY(clamp(nx + eps, 0, 1));
-    return Math.atan2(y2 - y1, Math.max(1, x2 - x1));
+  private roadSlope(worldX: number): number {
+    const eps = 6;
+    return Math.atan2(this.roadY(worldX + eps) - this.roadY(worldX - eps), eps * 2);
   }
 
-  private bindInput(): void {
-    const c = this.canvas;
-    const localX = (e: PointerEvent): number => e.clientX - c.getBoundingClientRect().left;
-
-    const pickTarget = (sx: number): number => {
-      for (const m of this.milestones) {
-        if (Math.abs(sx - this.progressToX(m.progress)) < 24) return m.progress;
-      }
-      return this.xToProgress(sx);
-    };
-
-    c.addEventListener('pointerdown', (e) => {
-      c.setPointerCapture(e.pointerId);
-      this.dragging = true;
-      const sx = localX(e);
-      this.hoverX = sx;
-      this.onSeek(pickTarget(sx), true);
-    });
-
-    c.addEventListener('pointermove', (e) => {
-      const sx = localX(e);
-      this.hoverX = sx;
-      if (this.dragging) {
-        this.onSeek(this.xToProgress(sx), false);
-      }
-    });
-
-    const endDrag = (): void => {
-      this.dragging = false;
-    };
-    c.addEventListener('pointerup', endDrag);
-    c.addEventListener('pointercancel', endDrag);
-    c.addEventListener('pointerleave', () => {
-      this.hoverX = null;
-    });
-  }
-
-  update(rawDt: number): TrackTelemetry {
+  update(rawDt: number): WorldTelemetry {
     const dt = clamp(rawDt, 0.001, 0.05);
     this.time += dt;
 
+    // 1:1 responsive scroll-scrubbing with silky velocity tracking
     const prevP = this.p;
-    const follow = 1 - Math.exp(-dt * 18);
+    const follow = 1 - Math.exp(-dt * 16);
     this.p += (this.targetP - this.p) * follow;
-    if (Math.abs(this.targetP - this.p) < 0.00012) {
-      this.p = this.targetP;
-    }
+    if (Math.abs(this.targetP - this.p) < 0.0001) this.p = this.targetP;
 
     const prevVel = this.vel;
     const instantVel = ((this.p - prevP) * TRACK_LENGTH_M) / dt;
-    this.vel += (instantVel - this.vel) * (1 - Math.exp(-dt * 16));
-    if (Math.abs(this.vel) < 0.06 && Math.abs(this.targetP - this.p) < 0.0003) {
+    this.vel += (instantVel - this.vel) * (1 - Math.exp(-dt * 14));
+    if (Math.abs(this.vel) < 0.08 && Math.abs(this.targetP - this.p) < 0.00025) {
       this.vel = 0;
     }
 
-    const accel = clamp((this.vel - prevVel) / dt, -55, 55);
+    // Smooth theme weight blending
+    const blend = 1 - Math.exp(-dt * 4.5);
+    this.wAutonomy = lerp(this.wAutonomy, this.zone === 'overview' || this.zone === 'autonomy' ? 1 : 0, blend);
+    this.wTeaching = lerp(this.wTeaching, this.zone === 'teaching' ? 1 : 0, blend);
+    this.wNetwork = lerp(this.wNetwork, this.zone === 'network' ? 1 : 0, blend);
+    this.wSystems = lerp(this.wSystems, this.zone === 'systems' ? 1 : 0, blend);
+    this.glitchEnergy = Math.max(0, this.glitchEnergy - dt * 2.2);
 
-    // Spring-damper suspension: pitch squat/dive on accel + subtle terrain heave
-    const targetPitch = clamp(-accel * 0.0022, -0.14, 0.14);
-    const pitchAcc = (targetPitch - this.pitchOffset) * 115 - this.pitchVel * 14;
+    // 2D spring-damper suspension
+    const accel = clamp((this.vel - prevVel) / dt, -70, 70);
+    const targetPitch = clamp(-accel * 0.0018, -0.14, 0.14);
+    const pitchAcc = (targetPitch - this.pitchOffset) * 110 - this.pitchVel * 13;
     this.pitchVel += pitchAcc * dt;
     this.pitchOffset = clamp(this.pitchOffset + this.pitchVel * dt, -0.16, 0.16);
 
-    const bumpForce = Math.abs(this.vel) > 0.4 ? Math.sin(this.p * 95) * clamp(Math.abs(this.vel) * 0.09, 0, 1.8) : 0;
-    const heaveAcc = (bumpForce - this.heave) * 140 - this.heaveVel * 16;
+    const bump = Math.abs(this.vel) > 0.4 ? Math.sin(this.p * 140) * clamp(Math.abs(this.vel) * 0.07, 0, 2.2) : 0;
+    const heaveAcc = (bump - this.heave) * 130 - this.heaveVel * 15;
     this.heaveVel += heaveAcc * dt;
-    this.heave = clamp(this.heave + this.heaveVel * dt, -3.5, 3.5);
+    this.heave = clamp(this.heave + this.heaveVel * dt, -4, 4);
 
-    this.wheelAngle += (this.vel * dt) / 0.36;
-
-    // Smoothly orient LiDAR forward when cruising/idle, rear-biased while reversing
+    this.wheelAngle += (this.vel * dt) / 0.42;
     const desiredDir = this.vel < -0.5 ? -1 : 1;
-    this.scanDir += (desiredDir - this.scanDir) * (1 - Math.exp(-dt * 10));
+    this.scanDir += (desiredDir - this.scanDir) * (1 - Math.exp(-dt * 9));
 
-    let mode: TrackMode = 'IDLE';
-    if (Math.abs(this.vel) >= 0.25) {
+    let mode: DriveMode = 'IDLE';
+    if (Math.abs(this.vel) >= 0.3) {
       if (this.autoScrolling) mode = 'AUTOPILOT';
       else if (this.vel < 0) mode = 'REVERSE';
       else mode = 'CRUISE';
     }
 
-    const slope = this.terrainSlope(this.p);
+    const worldCarX = this.p * 2600;
+    const slope = this.roadSlope(worldCarX);
+
     return {
       distM: this.p * TRACK_LENGTH_M,
       velocityMs: this.vel,
       pitchDeg: (-(slope + this.pitchOffset) * 180) / Math.PI,
       mode,
+      zone: this.zone,
     };
   }
 
@@ -228,283 +198,425 @@ export class TrackRenderer {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // Deep atmospheric backdrop
+    const worldScroll = this.p * 2600;
+    const carScreenX = clamp(this.W * (0.18 + this.p * 0.56), 90, this.W - 110);
+    const camOffset = worldScroll - carScreenX;
+
+    // 1. Atmospheric sky gradient subtly tinted by active theme
     const sky = ctx.createLinearGradient(0, 0, 0, this.H);
-    sky.addColorStop(0, '#070b12');
-    sky.addColorStop(1, '#0c1422');
+    sky.addColorStop(0, '#050810');
+    sky.addColorStop(0.65, '#09111e');
+    sky.addColorStop(1, '#0d1728');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, this.W, this.H);
 
-    this.drawParallaxBackdrop(ctx);
-    this.drawTerrainAndRoad(ctx);
-    this.drawMilestones(ctx);
-    this.drawLidarAndVehicle(ctx);
+    // 2. Subtle horizon grid & parallax elevation ridges (Autonomy)
+    this.drawSkyAndRidges(ctx, camOffset);
+
+    // 3. Teaching lab coordinate ticks & stepping breakpoints
+    if (this.wTeaching > 0.02) {
+      this.drawTeachingLayer(ctx, camOffset, this.wTeaching);
+    }
+
+    // 4. Rising Network Towers + live signal arcs locking onto the truck (SONiC)
+    if (this.wNetwork > 0.02) {
+      this.drawNetworkTowers(ctx, camOffset, carScreenX, this.wNetwork);
+    }
+
+    // 5. Wayland compositor capture frame + stride-shear glitch bands (GSoC)
+    if (this.wSystems > 0.02 || this.glitchEnergy > 0.01) {
+      this.drawSystemsLayer(ctx, carScreenX, Math.max(this.wSystems, this.glitchEnergy));
+    }
+
+    // 6. Continuous road & terrain profile
+    this.drawRoad(ctx, camOffset, carScreenX);
+
+    // 7. Scroll-driven autonomous truck + LiDAR cone
+    this.drawVehicleAndLidar(ctx, camOffset, carScreenX);
+
+    // 8. Minimal bottom progress rail with milestone pips
+    this.drawProgressRail(ctx);
   }
 
-  private drawParallaxBackdrop(ctx: CanvasRenderingContext2D): void {
-    // Subtle horizontal technical elevation grid
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+  private drawSkyAndRidges(ctx: CanvasRenderingContext2D, camOffset: number): void {
+    // Faint vertical coordinate ticks scrolling past
+    const gridGap = 90;
+    const offset = -(camOffset * 0.35) % gridGap;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.035)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let y = 18; y < this.H; y += 22) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.W, y);
+    for (let x = offset; x < this.W; x += gridGap) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, this.H);
     }
     ctx.stroke();
 
-    // Far parallax ridge silhouette
-    const shift1 = this.p * 42;
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.28)';
+    // Far elevation mountain contour (strongest in Autonomy)
+    const ridgeAlpha = 0.14 + 0.24 * this.wAutonomy;
+    ctx.fillStyle = `rgba(18, 30, 48, ${ridgeAlpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.moveTo(0, this.H);
-    for (let x = 0; x <= this.W + 16; x += 16) {
-      const u = (x + shift1) * 0.008;
-      const y = this.H * 0.56 - Math.sin(u) * 10 - Math.cos(u * 2.1) * 5;
+    for (let x = 0; x <= this.W + 20; x += 20) {
+      const wx = x + camOffset * 0.22;
+      const y =
+        this.H * 0.68 -
+        (Math.sin(wx * 0.0032) * 34 + Math.cos(wx * 0.0075) * 16) * (0.4 + 0.6 * this.wAutonomy);
       ctx.lineTo(x, y);
     }
     ctx.lineTo(this.W, this.H);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle mid-ground research skyline silhouettes
-    const shift2 = this.p * 78;
-    ctx.fillStyle = 'rgba(15, 23, 38, 0.52)';
-    const spacing = 86;
-    for (let i = -1; i <= Math.ceil(this.W / spacing) + 2; i++) {
-      const bx = i * spacing - (shift2 % spacing);
-      const bh = 12 + ((i * 37) & 15);
-      const bw = 20 + ((i * 19) & 15);
-      ctx.fillRect(bx, this.H * 0.72 - bh, bw, bh + 12);
+    // Subtle glowing LiDAR contour line on the ridge
+    if (this.wAutonomy > 0.05) {
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.18 * this.wAutonomy).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let x = 0; x <= this.W + 20; x += 20) {
+        const wx = x + camOffset * 0.22;
+        const y =
+          this.H * 0.68 -
+          (Math.sin(wx * 0.0032) * 34 + Math.cos(wx * 0.0075) * 16) * (0.4 + 0.6 * this.wAutonomy);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
     }
   }
 
-  private drawTerrainAndRoad(ctx: CanvasRenderingContext2D): void {
-    const pad = this.padX();
-    const tw = this.trackWidth();
-    const carX = this.progressToX(this.p);
-    const step = 4;
+  private drawTeachingLayer(ctx: CanvasRenderingContext2D, camOffset: number, alpha: number): void {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const spacing = 180;
+    const first = Math.floor((camOffset - 100) / spacing) * spacing;
 
-    // Filled terrain profile beneath road
-    const fillGrad = ctx.createLinearGradient(0, this.H * 0.6, 0, this.H);
-    fillGrad.addColorStop(0, '#121d2f');
-    fillGrad.addColorStop(1, '#070c14');
-    ctx.fillStyle = fillGrad;
+    for (let wx = first; wx < camOffset + this.W + spacing; wx += spacing) {
+      const sx = wx - camOffset;
+      const ry = this.roadY(wx);
+      const h = 88;
+
+      // Clean lab vertical marker post
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(sx, ry);
+      ctx.lineTo(sx, ry - h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Stepping debugger breakpoint dot
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 3.5 + wx * 0.01);
+      ctx.fillStyle = `rgba(251, 191, 36, ${0.35 + 0.55 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(sx, ry - h, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private drawNetworkTowers(
+    ctx: CanvasRenderingContext2D,
+    camOffset: number,
+    carScreenX: number,
+    alpha: number,
+  ): void {
+    ctx.save();
+    const spacing = 260;
+    const first = Math.floor((camOffset - 140) / spacing) * spacing;
+    const carWorldX = camOffset + carScreenX;
+    const carY = this.roadY(carWorldX) - 24;
+
+    const towers: Array<{ x: number; topY: number; dist: number }> = [];
+
+    for (let wx = first; wx < camOffset + this.W + spacing; wx += spacing) {
+      const sx = wx - camOffset;
+      const ry = this.roadY(wx);
+      // Towers physically rise up from the ground as alpha increases
+      const towerH = (115 + ((Math.abs(wx) * 13) % 42)) * alpha;
+      const topY = ry - towerH;
+
+      // Lattice tower silhouette
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.34 * alpha).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(sx - 12, ry);
+      ctx.lineTo(sx - 2.5, topY);
+      ctx.lineTo(sx + 2.5, topY);
+      ctx.lineTo(sx + 12, ry);
+      // Cross braces
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 4;
+        const y = lerp(ry, topY, t);
+        const hw = lerp(11, 3, t);
+        ctx.moveTo(sx - hw, y);
+        ctx.lineTo(sx + hw, y);
+      }
+      ctx.stroke();
+
+      // Antenna beacon
+      const beaconPulse = 0.5 + 0.5 * Math.sin(this.time * 5 + wx * 0.02);
+      ctx.fillStyle = `rgba(52, 211, 153, ${(0.5 + 0.5 * beaconPulse) * alpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, topY, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expanding RF ring around antenna
+      const ringR = 6 + ((this.time * 24 + Math.abs(wx) * 0.1) % 26);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${((1 - ringR / 32) * 0.45 * alpha).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(sx, topY, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      towers.push({ x: sx, topY, dist: Math.abs(sx - carScreenX) });
+    }
+
+    // Tower-to-tower backhaul links with animated packets
+    for (let i = 0; i < towers.length - 1; i++) {
+      const a = towers[i];
+      const b = towers[i + 1];
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.18 * alpha).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.topY);
+      ctx.lineTo(b.x, b.topY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const pt = (this.time * 0.65 + i * 0.27) % 1;
+      const px = lerp(a.x, b.x, pt);
+      const py = lerp(a.topY, b.topY, pt);
+      ctx.fillStyle = `rgba(56, 189, 248, ${(0.85 * alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Lock live signal beams from the 2 nearest towers straight onto the moving truck
+    towers.sort((a, b) => a.dist - b.dist);
+    for (const t of towers.slice(0, 2)) {
+      if (t.dist > 380) continue;
+      const strength = clamp(1 - t.dist / 380, 0, 1) * alpha;
+
+      ctx.strokeStyle = `rgba(52, 211, 153, ${(0.48 * strength).toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(t.x, t.topY);
+      ctx.lineTo(carScreenX, carY);
+      ctx.stroke();
+
+      // Glowing packet traveling down the beam to the truck
+      const u = (this.time * 1.45) % 1;
+      const bx = lerp(t.x, carScreenX, u);
+      const by = lerp(t.topY, carY, u);
+      ctx.fillStyle = `rgba(110, 231, 183, ${(0.95 * strength).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  private drawSystemsLayer(ctx: CanvasRenderingContext2D, carScreenX: number, alpha: number): void {
+    ctx.save();
+    // Clean Wayland capture frame tracking the truck
+    const frameW = 148;
+    const frameH = 74;
+    const fx = carScreenX - frameW / 2;
+    const fy = this.H * 0.86 - frameH - 8;
+
+    ctx.strokeStyle = `rgba(167, 139, 250, ${(0.5 * alpha).toFixed(3)})`;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([6, 4]);
+    roundRectPath(ctx, fx, fy, frameW, frameH, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = `rgba(196, 181, 253, ${(0.8 * alpha).toFixed(3)})`;
+    ctx.textAlign = 'left';
+    ctx.fillText('ext_image_copy_capture_v1', fx + 6, fy - 6);
+
+    // Brief horizontal stride-shear scanline bands during glitch burst
+    if (this.glitchEnergy > 0.02) {
+      const bands = 10;
+      for (let i = 0; i < bands; i++) {
+        const y = ((i * 97 + this.time * 420) % this.H);
+        const h = 4 + (i % 4) * 5;
+        const shift = Math.sin(this.time * 48 + i * 2.1) * 44 * this.glitchEnergy;
+        ctx.fillStyle =
+          i % 2 === 0
+            ? `rgba(56, 189, 248, ${(0.16 * this.glitchEnergy).toFixed(3)})`
+            : `rgba(167, 139, 250, ${(0.16 * this.glitchEnergy).toFixed(3)})`;
+        ctx.fillRect(shift, y, this.W, h);
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawRoad(ctx: CanvasRenderingContext2D, camOffset: number, carScreenX: number): void {
+    const step = 10;
+
+    // Ground fill beneath road
+    const g = ctx.createLinearGradient(0, this.H * 0.78, 0, this.H);
+    g.addColorStop(0, '#101b2d');
+    g.addColorStop(1, '#060a12');
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(0, this.H);
     for (let x = 0; x <= this.W + step; x += step) {
-      const nx = clamp((x - pad) / tw, -0.1, 1.1);
-      ctx.lineTo(x, this.terrainY(nx));
+      ctx.lineTo(x, this.roadY(x + camOffset));
     }
     ctx.lineTo(this.W, this.H);
     ctx.closePath();
     ctx.fill();
 
-    // Base road asphalt ribbon
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    // Asphalt top surface
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     for (let x = 0; x <= this.W + step; x += step) {
-      const nx = clamp((x - pad) / tw, -0.1, 1.1);
-      const y = this.terrainY(nx);
+      const y = this.roadY(x + camOffset);
       if (x === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
-    // Explored glowing cyan-to-emerald progress ribbon behind vehicle
-    const progGrad = ctx.createLinearGradient(pad, 0, Math.max(pad + 1, carX), 0);
-    progGrad.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
-    progGrad.addColorStop(1, '#34d399');
-    ctx.strokeStyle = progGrad;
-    ctx.lineWidth = 3;
+    // Glowing trail behind the truck
+    const trailGrad = ctx.createLinearGradient(0, 0, carScreenX, 0);
+    trailGrad.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+    trailGrad.addColorStop(1, '#34d399');
+    ctx.strokeStyle = trailGrad;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    for (let x = pad; x <= carX; x += step) {
-      const nx = (x - pad) / tw;
-      const y = this.terrainY(nx);
-      if (x === pad) ctx.moveTo(x, y);
+    for (let x = 0; x <= carScreenX; x += step) {
+      const y = this.roadY(x + camOffset);
+      if (x === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.lineTo(carX, this.terrainY(this.p));
+    ctx.lineTo(carScreenX, this.roadY(carScreenX + camOffset));
     ctx.stroke();
 
-    // Subtle dashed lane marks just below road surface
+    // Dashed amber lane marks
     ctx.save();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([7, 9]);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([10, 14]);
+    ctx.lineDashOffset = camOffset % 24;
     ctx.beginPath();
-    for (let x = pad; x <= this.W - pad; x += 6) {
-      const nx = (x - pad) / tw;
-      const y = this.terrainY(nx) + 4;
-      if (x === pad) ctx.moveTo(x, y);
+    for (let x = 0; x <= this.W + step; x += step) {
+      const y = this.roadY(x + camOffset) + 5;
+      if (x === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
     ctx.restore();
   }
 
-  private drawMilestones(ctx: CanvasRenderingContext2D): void {
-    const showAllLabels = this.W >= 720;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 4.2);
+  private drawVehicleAndLidar(ctx: CanvasRenderingContext2D, camOffset: number, carScreenX: number): void {
+    const scale = this.W < 640 ? 0.85 : 1.08;
+    const wheelBase = 36 * scale;
+    const wheelR = 6.6 * scale;
 
-    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-
-    for (const m of this.milestones) {
-      const mx = this.progressToX(m.progress);
-      const my = this.terrainY(m.progress);
-      const isActive = m.id === this.activeId;
-      const isHovered = this.hoverX !== null && Math.abs(this.hoverX - mx) < 24;
-      const passed = m.progress <= this.p + 0.01;
-      const postH = isActive ? 22 : 16;
-
-      // Vertical milestone pylon
-      ctx.strokeStyle = isActive
-        ? 'rgba(52, 211, 153, 0.85)'
-        : isHovered
-          ? 'rgba(56, 189, 248, 0.85)'
-          : passed
-            ? 'rgba(56, 189, 248, 0.35)'
-            : 'rgba(148, 163, 184, 0.24)';
-      ctx.lineWidth = isActive ? 1.8 : 1.2;
-      ctx.beginPath();
-      ctx.moveTo(mx, my);
-      ctx.lineTo(mx, my - postH);
-      ctx.stroke();
-
-      // Beacon dot at top of pylon
-      ctx.fillStyle = isActive ? '#34d399' : isHovered ? '#38bdf8' : passed ? '#38bdf8' : '#64748b';
-      ctx.beginPath();
-      ctx.arc(mx, my - postH, isActive ? 3.2 : 2.3, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (isActive) {
-        ctx.strokeStyle = `rgba(52, 211, 153, ${0.25 + 0.4 * pulse})`;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(mx, my - postH, 5.5 + pulse * 2.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      if (showAllLabels || isActive || isHovered) {
-        const label = m.label.toUpperCase();
-        const ly = Math.max(13, my - postH - 7);
-        const clampedX = clamp(mx, 36, this.W - 36);
-        ctx.fillStyle = isActive ? '#6ee7b7' : isHovered ? '#bae6fd' : passed ? 'rgba(203, 213, 225, 0.72)' : 'rgba(148, 163, 184, 0.5)';
-        ctx.fillText(label, clampedX, ly);
-      }
-    }
-  }
-
-  private drawLidarAndVehicle(ctx: CanvasRenderingContext2D): void {
-    const pad = this.padX();
-    const tw = this.trackWidth();
-    const carX = this.progressToX(this.p);
-
-    const compact = this.W < 640;
-    const scale = compact ? 0.82 : 1;
-    const wheelBase = 34 * scale;
-    const wheelR = 6.4 * scale;
-
-    const xR = carX - wheelBase * 0.5;
-    const xF = carX + wheelBase * 0.5;
-    const yR = this.terrainY(clamp((xR - pad) / tw, 0, 1)) - wheelR;
-    const yF = this.terrainY(clamp((xF - pad) / tw, 0, 1)) - wheelR;
+    const xR = carScreenX - wheelBase * 0.5;
+    const xF = carScreenX + wheelBase * 0.5;
+    const yR = this.roadY(xR + camOffset) - wheelR;
+    const yF = this.roadY(xF + camOffset) - wheelR;
 
     const midX = (xR + xF) * 0.5;
     const midY = (yR + yF) * 0.5;
     const slope = Math.atan2(yF - yR, Math.max(1, xF - xR));
     const bodyAngle = slope + this.pitchOffset;
 
-    const bodyLift = (7.5 + this.heave) * scale;
+    const bodyLift = (7.8 + this.heave) * scale;
     const chassisX = midX + Math.sin(bodyAngle) * bodyLift;
     const chassisY = midY - Math.cos(bodyAngle) * bodyLift;
-
-    // Rooftop LiDAR world position
-    const roofLocalX = -1 * scale;
-    const roofLocalY = -17.5 * scale;
     const cosA = Math.cos(bodyAngle);
     const sinA = Math.sin(bodyAngle);
-    const lidarX = chassisX + roofLocalX * cosA - roofLocalY * sinA;
-    const lidarY = chassisY + roofLocalX * sinA + roofLocalY * cosA;
 
-    this.drawLidarCone(ctx, lidarX, lidarY, bodyAngle);
+    // Rooftop LiDAR cone
+    const lidarX = chassisX + -1 * scale * cosA - -18 * scale * sinA;
+    const lidarY = chassisY + -1 * scale * sinA + -18 * scale * cosA;
+    this.drawLidarCone(ctx, camOffset, lidarX, lidarY, bodyAngle);
 
     const reversing = this.vel < -0.35;
-    const accent = reversing ? '#fbbf24' : this.autoScrolling ? '#38bdf8' : '#34d399';
+    const accent = reversing
+      ? '#fbbf24'
+      : this.wNetwork > 0.5
+        ? '#38bdf8'
+        : this.wSystems > 0.5
+          ? '#a78bfa'
+          : '#34d399';
 
-    // Ground contact shadow
+    // Contact shadow
     ctx.save();
     ctx.translate(midX, midY + wheelR - 1);
     ctx.rotate(slope);
-    ctx.fillStyle = 'rgba(2, 6, 14, 0.55)';
+    ctx.fillStyle = 'rgba(2, 6, 14, 0.58)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 28 * scale, 3.2 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 29 * scale, 3.4 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Visible 2D suspension struts linking chassis to wheel hubs
-    const mountRX = chassisX + (-wheelBase * 0.5) * cosA;
-    const mountRY = chassisY + (-wheelBase * 0.5) * sinA;
-    const mountFX = chassisX + (wheelBase * 0.5) * cosA;
-    const mountFY = chassisY + (wheelBase * 0.5) * sinA;
+    // Suspension struts
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
     ctx.lineWidth = 2 * scale;
     ctx.beginPath();
-    ctx.moveTo(mountRX, mountRY);
+    ctx.moveTo(chassisX - wheelBase * 0.5 * cosA, chassisY - wheelBase * 0.5 * sinA);
     ctx.lineTo(xR, yR);
-    ctx.moveTo(mountFX, mountFY);
+    ctx.moveTo(chassisX + wheelBase * 0.5 * cosA, chassisY + wheelBase * 0.5 * sinA);
     ctx.lineTo(xF, yF);
     ctx.stroke();
 
-    // Sculpted side-view autonomous test vehicle
+    // Sculpted autonomous truck chassis
     ctx.save();
     ctx.translate(chassisX, chassisY);
     ctx.rotate(bodyAngle);
 
-    // Front volumetric headlight cone
-    const headGrad = ctx.createLinearGradient(26 * scale, -4 * scale, 92 * scale, 2 * scale);
+    // Headlight beam
+    const headGrad = ctx.createLinearGradient(26 * scale, -4 * scale, 115 * scale, 2 * scale);
     headGrad.addColorStop(0, 'rgba(224, 242, 254, 0.28)');
     headGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
     ctx.fillStyle = headGrad;
     ctx.beginPath();
     ctx.moveTo(26 * scale, -6 * scale);
-    ctx.lineTo(92 * scale, -18 * scale);
-    ctx.lineTo(92 * scale, 14 * scale);
+    ctx.lineTo(115 * scale, -22 * scale);
+    ctx.lineTo(115 * scale, 16 * scale);
     ctx.lineTo(26 * scale, -1 * scale);
     ctx.closePath();
     ctx.fill();
 
-    // White reverse light beam when scrolling up
+    // Reverse beam when scrolling up
     if (reversing) {
-      const revGrad = ctx.createLinearGradient(-25 * scale, -4 * scale, -70 * scale, 0);
-      revGrad.addColorStop(0, 'rgba(248, 250, 252, 0.32)');
+      const revGrad = ctx.createLinearGradient(-25 * scale, -4 * scale, -80 * scale, 0);
+      revGrad.addColorStop(0, 'rgba(248, 250, 252, 0.34)');
       revGrad.addColorStop(1, 'rgba(248, 250, 252, 0)');
       ctx.fillStyle = revGrad;
       ctx.beginPath();
       ctx.moveTo(-25 * scale, -6 * scale);
-      ctx.lineTo(-70 * scale, -15 * scale);
-      ctx.lineTo(-70 * scale, 10 * scale);
+      ctx.lineTo(-80 * scale, -16 * scale);
+      ctx.lineTo(-80 * scale, 10 * scale);
       ctx.lineTo(-25 * scale, -1 * scale);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Lower body chassis
-    roundRectPath(ctx, -26 * scale, -9 * scale, 53 * scale, 10.5 * scale, 4 * scale);
+    roundRectPath(ctx, -27 * scale, -9.5 * scale, 55 * scale, 11 * scale, 4 * scale);
     ctx.fillStyle = '#1b2940';
     ctx.fill();
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.25;
     ctx.stroke();
 
-    // Aerodynamic cabin greenhouse
+    // Cabin
     ctx.beginPath();
-    ctx.moveTo(-17 * scale, -8.5 * scale);
-    ctx.lineTo(-10 * scale, -16 * scale);
-    ctx.lineTo(7 * scale, -16 * scale);
-    ctx.lineTo(16 * scale, -8.5 * scale);
+    ctx.moveTo(-17 * scale, -9 * scale);
+    ctx.lineTo(-10 * scale, -17 * scale);
+    ctx.lineTo(8 * scale, -17 * scale);
+    ctx.lineTo(17 * scale, -9 * scale);
     ctx.closePath();
     ctx.fillStyle = '#0c1524';
     ctx.fill();
@@ -512,43 +624,37 @@ export class TrackRenderer {
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    // Windshield cyan highlight
+    // Windshield highlight
     ctx.beginPath();
-    ctx.moveTo(4 * scale, -14.8 * scale);
-    ctx.lineTo(6.5 * scale, -14.8 * scale);
-    ctx.lineTo(13.8 * scale, -9.2 * scale);
-    ctx.lineTo(9.2 * scale, -9.2 * scale);
+    ctx.moveTo(4 * scale, -15.6 * scale);
+    ctx.lineTo(7 * scale, -15.6 * scale);
+    ctx.lineTo(14.5 * scale, -9.6 * scale);
+    ctx.lineTo(9.5 * scale, -9.6 * scale);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
     ctx.fill();
 
-    // Glowing side telemetry accent stripe
+    // Side accent + lights
     ctx.fillStyle = accent;
-    ctx.fillRect(-14 * scale, -3.6 * scale, 28 * scale, 1.5 * scale);
-
-    // Front LED headlight
+    ctx.fillRect(-15 * scale, -3.8 * scale, 30 * scale, 1.6 * scale);
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillRect(24.5 * scale, -6.5 * scale, 2.8 * scale, 3.6 * scale);
-
-    // Rear lamp: white when reversing, red otherwise
+    ctx.fillRect(25.5 * scale, -6.8 * scale, 2.8 * scale, 3.8 * scale);
     ctx.fillStyle = reversing ? '#f8fafc' : '#fb7185';
-    ctx.fillRect(-26.3 * scale, -6.5 * scale, 2.4 * scale, 3.6 * scale);
+    ctx.fillRect(-27.2 * scale, -6.8 * scale, 2.4 * scale, 3.8 * scale);
 
-    // Rooftop LiDAR rack & spinning puck
+    // Rooftop LiDAR sensor puck
     ctx.fillStyle = '#0f172a';
     ctx.strokeStyle = '#34d399';
     ctx.lineWidth = 1;
-    roundRectPath(ctx, -5.5 * scale, -20.5 * scale, 9 * scale, 4.5 * scale, 1.8 * scale);
+    roundRectPath(ctx, -5.5 * scale, -21.5 * scale, 9.5 * scale, 4.6 * scale, 1.8 * scale);
     ctx.fill();
     ctx.stroke();
 
-    const puckPulse = 0.5 + 0.5 * Math.sin(this.time * 14);
-    ctx.fillStyle = `rgba(110, 231, 183, ${0.45 + 0.55 * puckPulse})`;
-    ctx.fillRect(-3.5 * scale, -19 * scale, 5 * scale, 1.5 * scale);
-
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 14);
+    ctx.fillStyle = `rgba(110, 231, 183, ${0.45 + 0.55 * pulse})`;
+    ctx.fillRect(-3.5 * scale, -20 * scale, 5.2 * scale, 1.5 * scale);
     ctx.restore();
 
-    // Spinning front & rear wheels
     this.drawWheel(ctx, xR, yR, wheelR);
     this.drawWheel(ctx, xF, yF, wheelR);
   }
@@ -557,17 +663,13 @@ export class TrackRenderer {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(this.wheelAngle);
-
-    // Tire
     ctx.fillStyle = '#090e17';
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-
-    // Metallic rim & 5 rotating spokes
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1;
     for (let i = 0; i < 5; i++) {
@@ -577,37 +679,36 @@ export class TrackRenderer {
       ctx.lineTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
       ctx.stroke();
     }
-
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.restore();
   }
 
-  private drawLidarCone(ctx: CanvasRenderingContext2D, ox: number, oy: number, bodyAngle: number): void {
-    const pad = this.padX();
-    const tw = this.trackWidth();
-    const maxRange = clamp(this.W * 0.2, 105, 195);
+  private drawLidarCone(
+    ctx: CanvasRenderingContext2D,
+    camOffset: number,
+    ox: number,
+    oy: number,
+    bodyAngle: number,
+  ): void {
+    const maxRange = clamp(this.W * 0.22, 120, 240);
     const dir = this.scanDir >= 0 ? 1 : -1;
     const baseAngle = dir > 0 ? bodyAngle : Math.PI + bodyAngle;
-    const rays = 20;
-    const minOff = -0.26;
-    const maxOff = 0.52;
-
+    const rays = 18;
     const pts: Array<{ x: number; y: number; hit: boolean }> = [];
+
     for (let i = 0; i < rays; i++) {
       const t = i / (rays - 1);
-      const a = baseAngle + dir * (minOff + t * (maxOff - minOff));
+      const a = baseAngle + dir * (-0.28 + t * 0.78);
       const dx = Math.cos(a);
       const dy = Math.sin(a);
-
       let hx = ox + dx * maxRange;
       let hy = oy + dy * maxRange;
       let hit = false;
 
-      for (let d = 14; d <= maxRange; d += 4) {
+      for (let d = 16; d <= maxRange; d += 5) {
         const rx = ox + dx * d;
         const ry = oy + dy * d;
         if (rx < 0 || rx > this.W) {
@@ -615,38 +716,20 @@ export class TrackRenderer {
           hy = ry;
           break;
         }
-        const nx = clamp((rx - pad) / tw, -0.1, 1.1);
-        const ty = this.terrainY(nx);
+        const ty = this.roadY(rx + camOffset);
         if (ry >= ty) {
           hx = rx;
           hy = ty;
           hit = true;
           break;
         }
-        // Check milestone pylon hits
-        let hitPost = false;
-        for (const m of this.milestones) {
-          const mx = this.progressToX(m.progress);
-          if (Math.abs(rx - mx) < 3.2) {
-            const my = this.terrainY(m.progress);
-            if (ry >= my - 22 && ry <= my) {
-              hx = mx;
-              hy = ry;
-              hit = true;
-              hitPost = true;
-              break;
-            }
-          }
-        }
-        if (hitPost) break;
       }
       pts.push({ x: hx, y: hy, hit });
     }
 
-    // Soft translucent volumetric LiDAR wedge
     const grad = ctx.createRadialGradient(ox, oy, 4, ox, oy, maxRange);
-    grad.addColorStop(0, 'rgba(52, 211, 153, 0.22)');
-    grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.06)');
+    grad.addColorStop(0, 'rgba(52, 211, 153, 0.2)');
+    grad.addColorStop(0.65, 'rgba(56, 189, 248, 0.05)');
     grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -655,8 +738,7 @@ export class TrackRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Subtle scan rays
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.14)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.12)';
     ctx.lineWidth = 0.8;
     ctx.beginPath();
     for (const pt of pts) {
@@ -665,7 +747,6 @@ export class TrackRenderer {
     }
     ctx.stroke();
 
-    // Bright emerald LiDAR point-cloud hits on slopes & milestones
     ctx.fillStyle = '#6ee7b7';
     ctx.beginPath();
     for (const pt of pts) {
@@ -674,5 +755,34 @@ export class TrackRenderer {
       ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2);
     }
     ctx.fill();
+  }
+
+  private drawProgressRail(ctx: CanvasRenderingContext2D): void {
+    const pad = clamp(this.W * 0.05, 24, 60);
+    const y = this.H - 14;
+    const w = Math.max(1, this.W - pad * 2);
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(pad + w, y);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(pad + w * this.p, y);
+    ctx.stroke();
+
+    for (const m of this.milestones) {
+      const mx = pad + w * m.progress;
+      const active = m.id === this.activeId;
+      ctx.fillStyle = active ? '#34d399' : m.progress <= this.p ? '#38bdf8' : '#475569';
+      ctx.beginPath();
+      ctx.arc(mx, y, active ? 3.5 : 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
