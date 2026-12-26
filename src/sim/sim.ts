@@ -30,14 +30,14 @@ export interface TrackPoint {
 
 const STEP = 1 / 120;
 const MAX_FRAME_DT = 0.1;
-const TELEOP_SPEED = 5;
-const TELEOP_REVERSE = 2.5;
-const MAX_TRACKS = 700;
+const TELEOP_SPEED = 8.5;
+const TELEOP_REVERSE = 4.0;
+const MAX_TRACKS = 900;
 
 export class Simulation {
   readonly map: WorldMap = createMap();
   readonly vehicle: Vehicle;
-  readonly lidar = new Lidar(108, 30);
+  readonly lidar = new Lidar(108, 32);
   readonly planner: Planner;
   readonly grid: OccupancyGrid;
   readonly keys: Keys = { forward: false, back: false, left: false, right: false, brake: false };
@@ -61,12 +61,14 @@ export class Simulation {
   private pending: Vec2 | null = null;
   private stuck = 0;
   private replans = 0;
+  private escapeTimer = 0;
+  private escapeSteer = 0;
   private trackDist = 0;
 
   constructor() {
     const s = this.map.start;
     this.vehicle = new Vehicle(s.x, s.y, s.theta);
-    this.planner = new Planner(this.map, 3.0, 1);
+    this.planner = new Planner(this.map, 2.8, 1);
     this.grid = new OccupancyGrid(this.map.width, this.map.height, 2);
     this.scan = this.doScan();
   }
@@ -100,7 +102,8 @@ export class Simulation {
     this.controller = null;
     this.replans = 0;
     this.stuck = 0;
-    this.planTimer = 0.2;
+    this.escapeTimer = 0;
+    this.planTimer = 0.08;
     this.mode = 'PLANNING';
   }
 
@@ -127,6 +130,7 @@ export class Simulation {
     this.lookahead = null;
     this.controller = null;
     this.currentStation = null;
+    this.escapeTimer = 0;
   }
 
   private anyKey(): boolean {
@@ -183,7 +187,11 @@ export class Simulation {
       this.onMessage('Target inside obstacle - snapped to nearest free cell');
       this.goal = snapped;
     }
-    const path = this.planner.plan({ x: this.vehicle.x, y: this.vehicle.y }, snapped);
+    const startFree = this.planner.nearestFree(this.vehicle.x, this.vehicle.y) ?? {
+      x: this.vehicle.x,
+      y: this.vehicle.y,
+    };
+    const path = this.planner.plan(startFree, snapped);
     if (!path) {
       this.fail('No feasible path to target');
       return;
@@ -192,11 +200,12 @@ export class Simulation {
     this.pending = snapped;
     this.controller = new PurePursuit(path, {
       wheelbase: this.vehicle.p.wheelbase,
-      maxSpeed: 5.5,
-      maxLateralAccel: 2.2,
-      maxDecel: 2.5,
+      maxSpeed: 8.2,
+      maxLateralAccel: 3.4,
+      maxDecel: 3.2,
     });
     this.stuck = 0;
+    this.escapeTimer = 0;
     this.mode = 'TRACKING';
   }
 
@@ -212,6 +221,16 @@ export class Simulation {
       this.mode = 'IDLE';
       return { speed: 0, steer: 0, brake: true };
     }
+
+    if (this.escapeTimer > 0) {
+      this.escapeTimer -= dt;
+      if (this.escapeTimer <= 0) {
+        this.executePlan();
+        return { speed: 0, steer: 0, brake: true };
+      }
+      return { speed: -3.2, steer: this.escapeSteer, brake: false };
+    }
+
     const out = this.controller.update(v.x, v.y, v.theta, v.v);
     this.lookahead = out.target;
 
@@ -223,12 +242,13 @@ export class Simulation {
       return { speed: 0, steer: out.steer, brake: true };
     }
 
-    this.stuck = Math.abs(v.v) < 0.1 ? this.stuck + dt : 0;
-    if (this.stuck > 2.5) {
+    this.stuck = Math.abs(v.v) < 0.15 ? this.stuck + dt : 0;
+    if (this.stuck > 0.9) {
       this.stuck = 0;
-      if (this.replans < 2) {
+      if (this.replans < 4) {
         this.replans++;
-        this.executePlan();
+        this.escapeSteer = out.steer >= 0 ? -v.p.maxSteer : v.p.maxSteer;
+        this.escapeTimer = 0.75;
       } else {
         this.fail('Vehicle stuck - goal cancelled');
       }
@@ -246,6 +266,7 @@ export class Simulation {
     this.pending = null;
     this.goal = null;
     this.goalStation = null;
+    this.escapeTimer = 0;
     if (id) {
       this.mode = 'DOCKED';
       this.currentStation = id;
