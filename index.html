@@ -1,232 +1,200 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rishik Y - Developer Portfolio</title>
-    <meta name="description" content="Welcome to Rishik Y's developer portfolio. Explore projects, documentation, and contributions to open source software.">
-    <meta name="keywords" content="Rishik Y, Developer, Portfolio, Open Source, GSoC, Wayland, Projects">
-    <meta name="author" content="Rishik Y">
-    
-    <!-- Open Graph meta tags for social media sharing -->
-    <meta property="og:title" content="Rishik Y - Developer Portfolio">
-    <meta property="og:description" content="Welcome to Rishik Y's developer portfolio. Explore projects, documentation, and contributions.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://rishik-y.github.io">
-    <meta property="og:site_name" content="Rishik Y - Developer Portfolio">
-    
-    <!-- Twitter Card meta tags -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Rishik Y - Developer Portfolio">
-    <meta name="twitter:description" content="Welcome to Rishik Y's developer portfolio. Explore projects, documentation, and contributions.">
-    
-    <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👨‍💻</text></svg>">
-    
-    <!-- Stylesheets -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 2rem;
-            text-align: center;
-        }
-        
-        .hero {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 3rem 2rem;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            backdrop-filter: blur(10px);
-        }
-        
-        .avatar {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            margin: 0 auto 2rem;
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
-        }
-        
-        h1 {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-            color: #2d3748;
-        }
-        
-        .subtitle {
-            font-size: 1.2rem;
-            color: #718096;
-            margin-bottom: 2rem;
-        }
-        
-        .description {
-            font-size: 1rem;
-            color: #4a5568;
-            margin-bottom: 3rem;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        
-        .projects {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 2rem;
-        }
-        
-        .project-card {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            padding: 2rem;
-            border-radius: 15px;
-            text-decoration: none;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            display: block;
-        }
-        
-        .project-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.3);
-            color: white;
-            text-decoration: none;
-        }
-        
-        .project-icon {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-            display: block;
-        }
-        
-        .project-title {
-            font-size: 1.3rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
-        
-        .project-desc {
-            font-size: 0.9rem;
-            opacity: 0.9;
-            line-height: 1.5;
-        }
-        
-        .social-links {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-        
-        .social-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.75rem 1.5rem;
-            background: #f7fafc;
-            color: #4a5568;
-            text-decoration: none;
-            border-radius: 10px;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-        }
-        
-        .social-link:hover {
-            background: #667eea;
-            color: white;
-            transform: translateY(-2px);
-            text-decoration: none;
-        }
-        
-        @media (max-width: 768px) {
-            .hero {
-                padding: 2rem 1.5rem;
-            }
-            
-            h1 {
-                font-size: 2rem;
-            }
-            
-            .subtitle {
-                font-size: 1rem;
-            }
-            
-            .social-links {
-                flex-direction: column;
-                align-items: center;
-            }
-            
-            .projects {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rishik Yalamanchili | Autonomous Systems & Systems Developer</title>
+<meta name="description" content="Interactive resume of Rishik Yalamanchili: dispatch an autonomous vehicle around a live fleet map to explore research, open source and projects.">
+<meta property="og:title" content="Rishik Yalamanchili | Fleet Dispatch Resume">
+<meta property="og:description" content="Dispatch an autonomous vehicle (A*, pure pursuit, LiDAR) to explore my resume.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚙</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#070b14;color:#d7e3f4;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+canvas{position:fixed;inset:0;display:block;cursor:crosshair}
+.box{position:fixed;background:rgba(10,16,30,.82);border:1px solid #1e2c46;border-radius:10px;backdrop-filter:blur(6px);padding:12px 14px}
+#title{top:14px;left:14px;max-width:330px}
+#title h1{font-size:18px;color:#fff;letter-spacing:.3px}
+#title p{font-size:12px;color:#8fa6c8;margin-top:4px;line-height:1.5}
+#title .hint{margin-top:8px;color:#22d3ee}
+#nav{top:150px;left:14px;display:flex;flex-direction:column;gap:6px;width:230px}
+#nav button,.btn{background:#0d1a2e;border:1px solid #234062;color:#d7e3f4;padding:7px 10px;border-radius:8px;font:inherit;font-size:12px;cursor:pointer;text-align:left;text-decoration:none;display:block}
+#nav button:hover,.btn:hover{border-color:#22d3ee;color:#fff}
+#nav button.seen::after{content:" \2713 mapped";color:#34d399;float:right}
+#nav .lbl{font-size:10px;color:#6b819f;text-transform:uppercase;letter-spacing:1px}
+#hud{right:14px;bottom:14px;font-size:12px;line-height:1.65;min-width:230px;white-space:pre}
+#hud b{color:#22d3ee;font-weight:600}
+#panel{top:14px;right:14px;width:min(420px,calc(100vw - 28px));max-height:calc(100vh - 150px);overflow:auto;display:none}
+#panel.open{display:block}
+#panel h2{font-size:17px;color:#fff}
+#panel .tag{font-size:11px;color:#22d3ee;margin:2px 0 8px}
+#panel h3{font-size:13px;color:#fbbf24;margin:12px 0 4px}
+#panel p,#panel li{font-size:12.5px;line-height:1.55;color:#c3d2ea}
+#panel ul{padding-left:18px}
+#panel a{color:#7dd3fc}
+#panel .x{position:absolute;top:8px;right:10px;background:none;border:0;color:#8fa6c8;font-size:18px;cursor:pointer}
+#plainBtn{top:14px;right:14px}
+#panel{top:62px}
+#plain{position:fixed;inset:0;overflow:auto;background:#070b14;display:none;padding:70px 20px 40px}
+#plain .wrap{max-width:760px;margin:0 auto}
+#plain h1{color:#fff;font-size:26px}
+#plain h2{color:#fbbf24;margin:28px 0 4px;font-size:18px}
+#plain .tag{color:#22d3ee;font-size:12px;margin-bottom:6px}
+#plain p,#plain li{line-height:1.6;color:#c3d2ea;font-size:14px}
+#plain ul{padding-left:20px}
+#plain a{color:#7dd3fc}
+body.plain #plain{display:block}
+body.plain canvas,body.plain #title,body.plain #nav,body.plain #hud,body.plain #panel{display:none!important}
+@media(max-width:760px){#nav{top:auto;bottom:14px;left:14px;width:calc(100vw - 28px);flex-direction:row;flex-wrap:wrap}#nav .lbl{display:none}#hud{display:none}#title .hint{display:none}#title{max-width:calc(100vw - 150px)}}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="hero">
-            <div class="avatar">👨‍💻</div>
-            <h1>Rishik Y</h1>
-            <p class="subtitle">Developer & Open Source Contributor</p>
-            <p class="description">
-                Welcome to my portfolio! I'm passionate about open source software development, 
-                particularly in Linux/Wayland ecosystems. Explore my projects and documentation below.
-            </p>
-            
-            <div class="projects">
-                <a href="/GSoC/" class="project-card">
-                    <span class="project-icon">🎓</span>
-                    <div class="project-title">GSoC 2025</div>
-                    <div class="project-desc">
-                        Complete documentation of my Google Summer of Code 2025 project: 
-                        Making Wayshot cross-compatible across all Wayland compositors.
-                    </div>
-                </a>
-                
-                <div class="project-card" style="opacity: 0.6; cursor: not-allowed;">
-                    <span class="project-icon">🚀</span>
-                    <div class="project-title">More Projects</div>
-                    <div class="project-desc">
-                        Additional projects and documentation will be added here in the future.
-                        Stay tuned for more content!
-                    </div>
-                </div>
-            </div>
-            
-            <div class="social-links">
-                <a href="https://github.com/Rishik-Y" target="_blank" class="social-link">
-                    🐙 GitHub Profile
-                </a>
-            </div>
-        </div>
-    </div>
+<canvas id="c"></canvas>
+<div class="box" id="title">
+<h1>Rishik Yalamanchili</h1>
+<p>B.Tech (Hons) ICT · Minor in Robotics &amp; Autonomous Systems<br>Systems · Networking · Autonomy</p>
+<p class="hint">You are the dispatcher. Click a site to send the vehicle there, or take over with W A S D / arrows. The fleet is running on its own.</p>
+</div>
+<div class="box" id="nav"><div class="lbl">Dispatch to</div></div>
+<button class="btn box" id="plainBtn" style="width:auto">Plain resume</button>
+<div class="box" id="panel"></div>
+<div class="box" id="hud"></div>
+<div id="plain"><div class="wrap"></div></div>
+<noscript><p style="position:fixed;top:40%;left:10%;color:#fff">Rishik Yalamanchili: <a href="https://github.com/Rishik-Y">GitHub</a> · <a href="/GSoC/">GSoC 2025 docs</a></p></noscript>
+<script>
+(function(){
+const W=1400,H=820,TAU=Math.PI*2;
+const GH='<a href="https://github.com/Rishik-Y" target="_blank" rel="noopener">GitHub</a>';
+const DATA={
+hq:{name:'Base Station',tag:'About · Contact',ic:'🏠',c:'#38bdf8',html:'<p>B.Tech (Honours) in Information and Communication Technology with a Minor in Robotics and Autonomous Systems at Dhirubhai Ambani University (formerly DA-IICT), 2023-2027.</p><h3>Contact</h3><ul><li>'+GH+'</li><li><a href="https://linkedin.com/in/Rishik" target="_blank" rel="noopener">linkedin.com/in/Rishik</a></li><li><a href="mailto:Yalamanchilirishik@gmail.com">Yalamanchilirishik@gmail.com</a></li></ul>'},
+lab:{name:'BSES Research Lab',tag:'Research Intern · Aug 2025 - Present · Gandhinagar',ic:'🔬',c:'#a78bfa',html:'<h3>MANTHAN | 3D Simulation</h3><p>Python, Rust, C++, Panda3D. A 3D terrain map editor and physics-based fleet simulator built on real elevation and road-network maps (Gevra Coal Mine, Minato Mirai, etc.), with A* routing, 10 Hz MPC control for 50+ vehicle fleets, and real-time pitch, roll, radar and LiDAR telemetry.</p><h3>SmartMapper | Mobile ORB-SLAM3</h3><p>C++, Java, JNI, OpenGL ES. An ARCore-independent Android SLAM engine with a dual-thread pipeline and zero-copy JNI bridge for real-time 6-DOF pose tracking and OpenGL 3D point-cloud mapping. Accepted at IEEE APSCON 2027.</p>'},
+sonic:{name:'SONiC Yard',tag:'Linux Foundation · May - Aug 2026 · Remote',ic:'🌐',c:'#34d399',html:'<h3>Network Tooling &amp; Systems Developer</h3><p>Python, C++, Java, Golang, Lua, Bash. Implemented a Top-N Interface Traffic Visibility feature using delta-based calculations for real-time, low-overhead throughput monitoring.</p>'},
+wayland:{name:'Wayland Depot',tag:'Google Summer of Code · Waycrate · May - Aug 2025',ic:'🐧',c:'#fbbf24',html:'<p>Extended remote-desktop protocol support in xdg-desktop-portal-luminous for standardized WebRTC streaming, so apps like TeamViewer and AnyDesk work across Wayland compositors, in collaboration with TeamViewer interns. Rust, Wayland.</p><p style="margin-top:10px"><a class="btn" href="/GSoC/" style="display:inline-block">Open the full GSoC 2025 documentation &rarr;</a></p>'},
+quarry:{name:'Model Quarry',tag:'Projects',ic:'⛏️',c:'#fb7185',html:'<h3>InternMamba | Vision &amp; Remote Sensing</h3><p>PyTorch, CUDA, Detectron2, Mamba. A hybrid architecture coupling FlashInternImage (DCNv4) deformable convolutions with an 8-directional RSMamba-3 state-space bridge and a MaskDINO query decoder. Scores 55.3%+ mIoU on the official LoveDA benchmark.</p><h3>AI Diff Reviewer | Backend</h3><p>Go, REST, concurrency. A service that reviews code diffs asynchronously through a worker-pool pipeline and streams live results over Server-Sent Events, combining a rule-based engine with a pluggable LLM reviewer hardened against prompt injection.</p><h3>Wluma | Linux</h3><p>Rust, Vulkan, Wayland. Added Vulkan API support for faster, more efficient brightness detection, fixed a memory leak, and patched a crash caused by Hyprland dropping wlroots.</p>'},
+campus:{name:'Campus',tag:'Teaching · Leadership · Achievements',ic:'🎓',c:'#f472b6',html:'<h3>Teaching Assistant, Computer System Programming</h3><p>Dhirubhai Ambani University, Jul - Dec 2026. Mentored undergraduates in Linux/C++ debugging, explained core systems concepts, graded practical exams.</p><h3>Tech Committee, Core Member</h3><p>Aug 2024 - Apr 2025. Maintained campus servers, shared drives and internet access control.</p><h3>Achievements</h3><ul><li>1st place, Winter of Code 2025, Computer System Programming track</li><li>JEE Mains 2023: AIR 16862 (98.66 percentile)</li></ul>'}
+};
+const N={H:{x:700,y:400},J1:{x:450,y:290},J2:{x:950,y:290},J3:{x:950,y:560},J4:{x:450,y:560},J5:{x:700,y:220},
+hq:{x:700,y:520,site:1},lab:{x:1160,y:170,site:1},sonic:{x:1210,y:670,site:1},wayland:{x:220,y:170,site:1},quarry:{x:230,y:670,site:1},campus:{x:700,y:70,site:1}};
+const E=[['H','J1'],['H','J2'],['H','J3'],['H','J4'],['H','J5'],['H','hq'],['J1','J5'],['J5','J2'],['J2','J3'],['J1','J4'],['J2','lab'],['J3','sonic'],['J4','quarry'],['J1','wayland'],['J5','campus']];
+const SITES=Object.keys(DATA),adj={};
+for(const k in N)adj[k]=[];
+E.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a)});
+SITES.forEach(k=>{Object.assign(N[k],{r:30},DATA[k])});
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a};
+function ptOf(id){const n=N[id];if(!n.site)return{x:n.x,y:n.y};const m=N[adj[id][0]],d=dist(n,m);return{x:n.x+(m.x-n.x)/d*(n.r+16),y:n.y+(m.y-n.y)/d*(n.r+16)}}
+function route(a,b){const g={[a]:0},f={[a]:dist(N[a],N[b])},prev={},open=[a],closed=new Set();
+while(open.length){open.sort((p,q)=>f[p]-f[q]);const c=open.shift();if(c===b)break;closed.add(c);
+for(const n of adj[c]){const t=g[c]+dist(N[c],N[n]);if(g[n]===undefined||t<g[n]){g[n]=t;prev[n]=c;f[n]=t+dist(N[n],N[b]);if(!open.includes(n)&&!closed.has(n))open.push(n)}}}
+const out=[b];while(out[0]!==a&&prev[out[0]]!==undefined)out.unshift(prev[out[0]]);return out}
+function chaikin(p,n){for(let k=0;k<n;k++){const q=[p[0]];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];q.push({x:.75*a.x+.25*b.x,y:.75*a.y+.25*b.y},{x:.25*a.x+.75*b.x,y:.25*a.y+.75*b.y})}q.push(p[p.length-1]);p=q}return p}
+function nearestNode(p){let b=null,bd=1e9;for(const k in N){if(N[k].site)continue;const d=dist(p,N[k]);if(d<bd){bd=d;b=k}}return b}
+function buildPath(pos,from,to){const ids=route(from,to),raw=[{x:pos.x,y:pos.y}];
+ids.forEach(id=>{const p=ptOf(id);if(dist(p,raw[raw.length-1])>6)raw.push(p)});
+if(raw.length<2)raw.push(ptOf(to));
+let sm=chaikin(raw,3);
+sm=sm.map((p,i)=>{const a=sm[Math.max(0,i-1)],b=sm[Math.min(sm.length-1,i+1)];let tx=b.x-a.x,ty=b.y-a.y;const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;return{x:p.x-ty*9,y:p.y+tx*9}});
+const s=[0];for(let i=1;i<sm.length;i++)s.push(s[i-1]+dist(sm[i],sm[i-1]));
+return{pts:sm,s}}
+function mk(id,x,y,th,col,vmax){return{id,x,y,th,v:0,del:0,L:26,len:34,wid:16,vmax,col,state:'IDLE',path:null,idx:0,at:null,dest:null,timer:1+Math.random()*2,wait:0,ghost:0,tp:null}}
+const ego=mk(0,0,0,0,'#22d3ee',170);
+const trucks=[];
+function place(v,site){const p=ptOf(site),m=N[adj[site][0]];v.x=p.x;v.y=p.y;v.th=Math.atan2(m.y-p.y,m.x-p.x);v.at=site}
+place(ego,'hq');ego.state='IDLE';
+const tsites=SITES.filter(s=>s!=='hq');
+tsites.forEach((s,i)=>{const t=mk(i+1,0,0,0,'#fbbf24',85+Math.random()*30);place(t,s);t.timer=.5+i*.9;t.state='LOADING';trucks.push(t)});
+const all=[ego,...trucks],scanned=new Set();
+function yieldF(c,dt){if(c.ghost>0){c.ghost-=dt;return 1}let f=1,hx=Math.cos(c.th),hy=Math.sin(c.th);
+for(const o of all){if(o.id>=c.id)continue;const dx=o.x-c.x,dy=o.y-c.y,fw=dx*hx+dy*hy,lat=-dx*hy+dy*hx;
+if(fw>0&&fw<75&&Math.abs(lat)<13)f=Math.min(f,clamp((fw-28)/45,0,1))}
+if(f<.05&&Math.abs(c.v)<4){c.wait+=dt;if(c.wait>4){c.ghost=3;c.wait=0}}else c.wait=0;return f}
+function track(c,dt,onArrive){const P=c.path;let best=c.idx,bd=1e9;
+for(let i=c.idx;i<Math.min(P.pts.length,c.idx+40);i++){const d=dist(c,P.pts[i]);if(d<bd){bd=d;best=i}}c.idx=best;
+const Ld=28+.25*Math.abs(c.v);let j=best;while(j<P.pts.length-1&&P.s[j]-P.s[best]<Ld)j++;
+const tp=P.pts[j];c.tp=tp;const al=wrap(Math.atan2(tp.y-c.y,tp.x-c.x)-c.th),rem=P.s[P.s.length-1]-P.s[best];
+if(rem<5&&dist(c,P.pts[P.pts.length-1])<22){c.v=0;c.path=null;c.tp=null;onArrive();return}
+if(Math.abs(al)>1.4&&Math.abs(c.v)<6){c.th+=Math.sign(al)*Math.min(Math.abs(al),2.8*dt);c.v=0;c.state='REORIENT';return}
+c.state='TRACKING';
+const tgt=clamp(Math.atan2(2*c.L*Math.sin(al),Ld),-.6,.6);c.del+=clamp(tgt-c.del,-3.5*dt,3.5*dt);
+let vt=c.vmax*(1-.55*Math.min(1,Math.abs(c.del)/.5));vt=Math.min(vt,Math.max(14,rem*1.6));
+if(Math.abs(al)>1.4)vt=0;vt*=yieldF(c,dt);
+c.v+=clamp(vt-c.v,-220*dt,120*dt);step(c,dt)}
+function step(c,dt){c.x+=c.v*Math.cos(c.th)*dt;c.y+=c.v*Math.sin(c.th)*dt;c.th=wrap(c.th+c.v/c.L*Math.tan(c.del)*dt);c.x=clamp(c.x,10,W-10);c.y=clamp(c.y,10,H-10)}
+const keys=new Set(),KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{if(e.code==='Escape'){closePanel();return}const k=KM[e.code];if(k){keys.add(k);e.preventDefault()}});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys.delete(k)});
+addEventListener('blur',()=>keys.clear());
+let planT=0,pendingDest=null,openFor=null;
+function dispatch(id){if(ego.at===id&&!ego.path&&ego.state!=='TELEOP'){showPanel(id);return}
+ego.dest=id;pendingDest=id;planT=.35;ego.state='PLANNING';ego.path=null;closePanel();history.replaceState(null,'','#'+id)}
+function startEgoPath(){const id=pendingDest;pendingDest=null;const from=ego.at||nearestNode(ego);ego.path=buildPath(ego,from,id);ego.idx=0;ego.state='TRACKING'}
+function egoUpdate(dt){const drive=keys.size>0;
+if(drive){ego.state='TELEOP';ego.path=null;ego.at=null;ego.dest=null;pendingDest=null;planT=0;closePanel();
+const th=(keys.has('u')?1:0)-(keys.has('d')?1:0);ego.v=clamp(ego.v+th*(th&&Math.sign(th)!==Math.sign(ego.v)&&ego.v?380:220)*dt,-70,ego.vmax);if(!th)ego.v*=Math.exp(-1.2*dt);
+const st=((keys.has('r')?1:0)-(keys.has('l')?1:0))*.55;ego.del+=clamp(st-ego.del,-3*dt,3*dt);step(ego,dt);return}
+if(ego.state==='TELEOP'){ego.v*=Math.exp(-2*dt);ego.del*=Math.exp(-3*dt);step(ego,dt);if(Math.abs(ego.v)<2){ego.v=0;ego.state='IDLE'}return}
+if(ego.state==='PLANNING'){planT-=dt;if(planT<=0)startEgoPath();return}
+if(ego.path){track(ego,dt,()=>{ego.at=ego.dest;ego.state='ARRIVED';showPanel(ego.dest)});return}
+ego.v*=Math.exp(-3*dt);ego.del*=Math.exp(-3*dt);if(Math.abs(ego.v)<1)ego.v=0}
+function truckUpdate(t,dt){
+if(t.state==='LOADING'||t.state==='IDLE'){t.v=0;t.timer-=dt;if(t.timer<=0){
+const busy=new Set([ego.at,ego.dest,...trucks.map(o=>o.dest),...trucks.map(o=>o.at)]);const opts=tsites.concat(['hq']).filter(s=>!busy.has(s)&&s!==t.at);
+if(!opts.length){t.timer=1;return}const d=opts[Math.floor(Math.random()*opts.length)];
+const from=t.at;t.dest=d;t.path=buildPath(t,from,d);t.idx=0;t.state='TRACKING';t.at=null}return}
+if(t.path)track(t,dt,()=>{t.at=t.dest;t.dest=null;t.state='LOADING';t.timer=1.5+Math.random()*2.5})}
+const LR=150,NR=96;let rays=[];
+function lidar(){rays=[];for(let k=0;k<NR;k++){const a=ego.th+k/NR*TAU,dx=Math.cos(a),dy=Math.sin(a);let best=LR,hit=null;
+const tg=SITES.map(s=>({x:N[s].x,y:N[s].y,r:N[s].r,s})).concat(trucks.map(t=>({x:t.x,y:t.y,r:12})));
+for(const c of tg){const fx=ego.x-c.x,fy=ego.y-c.y,b=fx*dx+fy*dy,cc=fx*fx+fy*fy-c.r*c.r,di=b*b-cc;if(di>=0){const t=-b-Math.sqrt(di);if(t>=0&&t<best){best=t;hit=c.s||null}}}
+if(hit&&!scanned.has(hit)){scanned.add(hit);const bt=document.querySelector('[data-s="'+hit+'"]');if(bt)bt.classList.add('seen')}
+rays.push({a,d:best,h:best<LR})}}
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');let dpr=1,S=1,OX=0,OY=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';S=Math.min(w/W,h/H);OX=(w-W*S)/2;OY=(h-H*S)/2}
+addEventListener('resize',resize);resize();
+cv.addEventListener('pointerdown',e=>{const x=(e.clientX-OX)/S,y=(e.clientY-OY)/S;let b=null,bd=1e9;for(const s of SITES){const d=Math.hypot(x-N[s].x,y-N[s].y);if(d<N[s].r+22&&d<bd){bd=d;b=s}}if(b)dispatch(b)});
+const nav=document.getElementById('nav'),panel=document.getElementById('panel');
+SITES.forEach(s=>{const b=document.createElement('button');b.dataset.s=s;b.textContent=N[s].ic+' '+N[s].name;b.onclick=()=>dispatch(s);nav.appendChild(b)});
+function showPanel(id){openFor=id;panel.innerHTML='<button class="x" aria-label="Close">&times;</button><h2>'+N[id].ic+' '+N[id].name+'</h2><div class="tag">'+N[id].tag+'</div>'+N[id].html;panel.classList.add('open');panel.querySelector('.x').onclick=closePanel}
+function closePanel(){openFor=null;panel.classList.remove('open')}
+const plain=document.querySelector('#plain .wrap');
+plain.innerHTML='<h1>Rishik Yalamanchili</h1><p>B.Tech (Honours) ICT, Minor in Robotics &amp; Autonomous Systems</p>'+SITES.map(s=>'<h2>'+N[s].name+'</h2><div class="tag">'+N[s].tag+'</div>'+N[s].html).join('');
+const pb=document.getElementById('plainBtn');pb.onclick=()=>{document.body.classList.toggle('plain');pb.textContent=document.body.classList.contains('plain')?'Back to the map':'Plain resume';pb.style.zIndex=5};
+const hud=document.getElementById('hud');
+function draw(t){const w=innerWidth,h=innerHeight;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#070b14';ctx.fillRect(0,0,cv.width,cv.height);
+ctx.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
+ctx.fillStyle='#0a1222';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(60,90,140,.14)';ctx.lineWidth=1;ctx.beginPath();
+for(let x=0;x<=W;x+=50){ctx.moveTo(x,0);ctx.lineTo(x,H)}for(let y=0;y<=H;y+=50){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();
+ctx.lineCap='round';ctx.lineJoin='round';
+E.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(N[a].x,N[a].y);ctx.lineTo(N[b].x,N[b].y);ctx.strokeStyle='#162238';ctx.lineWidth=42;ctx.stroke()});
+for(const k in N){if(!N[k].site){ctx.beginPath();ctx.arc(N[k].x,N[k].y,21,0,TAU);ctx.fillStyle='#162238';ctx.fill()}}
+ctx.setLineDash([8,10]);ctx.strokeStyle='rgba(120,150,200,.28)';ctx.lineWidth=1.5;E.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(N[a].x,N[a].y);ctx.lineTo(N[b].x,N[b].y);ctx.stroke()});ctx.setLineDash([]);
+const pulse=.5+.5*Math.sin(t/300);
+SITES.forEach(s=>{const n=N[s],seen=scanned.has(s),tgt=ego.dest===s&&ego.state!=='TELEOP';
+ctx.save();if(seen||tgt){ctx.shadowColor=n.c;ctx.shadowBlur=tgt?18+10*pulse:14}
+ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,TAU);ctx.fillStyle='#0d1830';ctx.fill();ctx.lineWidth=seen?3:1.5;ctx.strokeStyle=seen?n.c:'#3a4f73';ctx.stroke();ctx.restore();
+ctx.font='24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=seen?1:.55;ctx.fillText(n.ic,n.x,n.y+1);ctx.globalAlpha=1;
+const m=N[adj[s][0]],d=dist(n,m),ux=(m.x-n.x)/d,uy=(m.y-n.y)/d;
+ctx.font='12px ui-monospace,monospace';ctx.fillStyle=seen?'#e6f0ff':'#7388a8';ctx.fillText(n.name,n.x-ux*(n.r+24),n.y-uy*(n.r+24)+(uy<-.5?0:0))});
+if(ego.path){const P=ego.path;ctx.beginPath();P.pts.slice(ego.idx).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(34,211,238,.85)';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([])}
+if(rays.length){ctx.beginPath();for(const r of rays){ctx.moveTo(ego.x,ego.y);ctx.lineTo(ego.x+Math.cos(r.a)*r.d,ego.y+Math.sin(r.a)*r.d)}ctx.strokeStyle='rgba(34,211,238,.10)';ctx.lineWidth=1;ctx.stroke();
+ctx.fillStyle='#22d3ee';for(const r of rays)if(r.h)ctx.fillRect(ego.x+Math.cos(r.a)*r.d-1.5,ego.y+Math.sin(r.a)*r.d-1.5,3,3)}
+for(const c of all){if(c.tp&&c!==ego){ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.tp.x,c.tp.y);ctx.strokeStyle='rgba(251,191,36,.35)';ctx.lineWidth=1.5;ctx.stroke()}
+ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.th);
+if(c===ego){ctx.shadowColor='#22d3ee';ctx.shadowBlur=16}
+ctx.fillStyle='#05080f';[[-10,-9,0],[-10,9,0],[10,-9,c.del],[10,9,c.del]].forEach(w=>{ctx.save();ctx.translate(w[0],w[1]);ctx.rotate(w[2]);ctx.fillRect(-5,-2.5,10,5);ctx.restore()});
+ctx.fillStyle=c.col;ctx.fillRect(-c.len/2,-c.wid/2+1,c.len,c.wid-2);ctx.shadowBlur=0;
+ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(2,-c.wid/2+3,c.len/2-4,c.wid-6);
+ctx.fillStyle='#fff';ctx.fillRect(c.len/2-3,-c.wid/2+2,3,3);ctx.fillRect(c.len/2-3,c.wid/2-5,3,3);
+if(c===ego){ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(-3,0,3,0,TAU);ctx.fill()}
+ctx.restore()}
+hud.innerHTML='<b>'+(ego.state)+'</b>  '+(ego.dest&&ego.path?'-> '+N[ego.dest].name:'')+'\npose  x '+ego.x.toFixed(0).padStart(4)+'  y '+ego.y.toFixed(0).padStart(4)+'  th '+(ego.th*57.3).toFixed(0).padStart(4)+'deg\nspeed '+(ego.v/10).toFixed(1)+' m/s   steer '+(ego.del*57.3).toFixed(1)+'deg\nplanner A*  ctrl pure-pursuit\nlidar '+NR+' rays  map '+scanned.size+'/'+SITES.length+'\nfleet '+trucks.filter(x=>x.state==='TRACKING').length+'/'+trucks.length+' en route';
+}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;egoUpdate(dt);trucks.forEach(t=>truckUpdate(t,dt));lidar();draw(now);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+const hh=location.hash.slice(1);if(DATA[hh]&&hh!=='hq')setTimeout(()=>dispatch(hh),600);
+})();
+</script>
 </body>
 </html>
