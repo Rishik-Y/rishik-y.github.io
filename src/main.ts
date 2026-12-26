@@ -28,12 +28,12 @@ let openId: StationId | null = null;
 
 function openStation(id: StationId): void {
   openId = id;
-  $('drawerTitle').textContent = `${stationMeta[id].icon}  ${sectionTitle(id)}`;
+  $('drawerTitle').textContent = `${stationMeta[id].icon} ${sectionTitle(id)}`;
   drawerBody.innerHTML = renderSection(id);
   drawerBody.scrollTop = 0;
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
-  renderer.viewShiftTarget = window.innerWidth > 800 ? -Math.min(440, window.innerWidth * 0.4) / 2 : 0;
+  renderer.viewShiftTarget = window.innerWidth > 900 ? -Math.min(440, window.innerWidth * 0.4) / 2 : 0;
 }
 
 function closeDrawer(): void {
@@ -66,7 +66,7 @@ function dispatch(id: StationId): void {
 }
 
 renderer.onTap = (sx, sy) => {
-  const w = renderer.screenToWorld(sx, sy);
+  const w = renderer.minimapToWorld(sx, sy) ?? renderer.screenToWorld(sx, sy);
   const st = stationContaining(sim.map, w.x, w.y);
   if (st) dispatch(st.id);
   else sim.setGoal(w.x, w.y, null);
@@ -74,6 +74,7 @@ renderer.onTap = (sx, sy) => {
 
 /* ---------- Chips ---------- */
 const chips = $('chips');
+const chipEls = new Map<StationId, HTMLElement>();
 for (const id of stationOrder) {
   const wrap = document.createElement('span');
   wrap.className = 'chip';
@@ -94,6 +95,7 @@ for (const id of stationOrder) {
   open.addEventListener('click', () => openStation(id));
   wrap.append(main, open);
   chips.append(wrap);
+  chipEls.set(id, wrap);
 }
 
 /* ---------- HUD ---------- */
@@ -230,6 +232,13 @@ function updateHud(): void {
   mode.dataset.mode = sim.mode;
   $('hExplored').textContent = `${(sim.grid.exploredFraction() * 100).toFixed(0)}%`;
   $('hFps').textContent = fps.toFixed(0);
+
+  for (const [id, el] of chipEls) {
+    const docked = sim.mode === 'DOCKED' && sim.currentStation === id;
+    const target = (sim.mode === 'PLANNING' || sim.mode === 'TRACKING') && sim.goalStation === id;
+    el.classList.toggle('is-docked', docked);
+    el.classList.toggle('is-target', target);
+  }
 }
 
 if (location.hash === '#plain') setPlain(true);
