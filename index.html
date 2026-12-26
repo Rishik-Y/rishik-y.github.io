@@ -4,12 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="description" content="Rishik Yalamanchili — Autonomous Systems, Networking & Linux Systems Engineering Portfolio." />
-  <meta name="theme-color" content="#070b12" />
+  <meta name="theme-color" content="#060a12" />
   <title>Rishik Yalamanchili · Portfolio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Cpath d='M6 22 L26 16 L6 10 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060a12'/%3E%3Cpath d='M6 22 L26 16 L6 10 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
 </head>
 <body>
   <div id="app">
+    <canvas id="world" aria-hidden="true"></canvas>
+
     <header id="topbar">
       <a class="brand" href="#sec-overview">
         <span class="name" id="brandName"></span>
@@ -22,54 +24,27 @@
       </div>
     </header>
 
-    <div class="workspace">
-      <main id="content" class="portfolio-main"></main>
+    <main id="content" class="scrolly-main"></main>
 
-      <aside id="cockpitPane" class="cockpit-pane" aria-label="Live systems visualization">
-        <div class="cockpit-card">
-          <div class="cockpit-head">
-            <div class="cockpit-status">
-              <span class="live-dot"></span>
-              <span id="cockpitBadge" class="cockpit-badge">TERRAIN // 3D</span>
-            </div>
-            <div id="cockpitTabs" class="cockpit-tabs" role="tablist" aria-label="Switch live system demo">
-              <button type="button" class="ctab" data-scene="autonomy">Autonomy</button>
-              <button type="button" class="ctab" data-scene="network">Network</button>
-              <button type="button" class="ctab" data-scene="systems">Systems</button>
-              <button type="button" class="ctab" data-scene="research">SLAM</button>
-            </div>
-          </div>
+    <div id="glitchToast" class="glitch-toast" role="status" aria-live="polite"></div>
 
-          <div class="cockpit-stage">
-            <canvas id="cockpitCanvas" aria-label="Interactive live telemetry canvas reflecting the active section"></canvas>
-          </div>
-
-          <div class="cockpit-foot">
-            <div class="cockpit-caption">
-              <strong id="cockpitTitle">Autonomous Terrain &amp; Sensor Mesh</strong>
-              <span id="cockpitSub">Scroll or hover experience cards to switch live subsystems</span>
-            </div>
-            <span id="cockpitMetric" class="cockpit-metric">LIVE · 60 Hz</span>
-          </div>
+    <footer id="telemetryBar" class="telemetry-bar" aria-label="Live vehicle telemetry and scroll scrubber">
+      <div class="telemetry-row">
+        <div class="telemetry-left">
+          <span class="mode-pill" id="tMode" data-mode="IDLE">IDLE</span>
+          <span class="chapter-pill" id="tChapter">OVERVIEW // PROVING GROUND</span>
         </div>
-      </aside>
-    </div>
-
-    <section id="trackDock" class="track-dock" aria-label="Scroll-driven autonomous vehicle telemetry track">
-      <div class="track-bar">
-        <div class="track-meta">
-          <span class="track-badge" id="tMode" data-mode="IDLE">IDLE</span>
-          <span class="track-stat">DIST <b id="tDist">0.0 m</b></span>
-          <span class="track-stat">VEL <b id="tVel">0.0 m/s</b></span>
-          <span class="track-stat hide-sm">PITCH <b id="tPitch">0.0°</b></span>
-          <span class="track-hint hide-md">Scroll to drive · Click track to jump</span>
+        <div class="telemetry-right">
+          <span class="stat">DIST <b id="tDist">0.0 m</b></span>
+          <span class="stat">VEL <b id="tVel">+0.0 m/s</b></span>
+          <span class="stat hide-sm">PITCH <b id="tPitch">+0.0°</b></span>
         </div>
-        <button id="trackToggle" class="track-toggle" type="button" aria-expanded="true">Minimize</button>
       </div>
-      <div class="track-canvas-wrap">
-        <canvas id="trackCanvas" aria-label="Interactive autonomous vehicle road track. Click or drag to jump to any section."></canvas>
+      <div id="scrubber" class="scrubber" role="slider" aria-label="Journey progress scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div id="scrubberFill" class="scrubber-fill"></div>
+        <div id="scrubberTicks" class="scrubber-ticks"></div>
       </div>
-    </section>
+    </footer>
   </div>
 
   <div id="plain" hidden></div>
