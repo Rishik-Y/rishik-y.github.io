@@ -1,8 +1,8 @@
 import './style.css';
 import { resume, stationOrder } from './data/resume';
 import type { StationId } from './data/resume';
-import { TrackRenderer } from './render';
-import type { TrackMilestone } from './render';
+import { COCKPIT_META, CockpitRenderer, TrackRenderer } from './render';
+import type { CockpitScene, TrackMilestone } from './render';
 import { renderPlain, renderPortfolio, sectionTitle } from './ui/sections';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -13,7 +13,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 document.title = `${resume.name} · Portfolio`;
 $('brandName').textContent = resume.name;
-$('brandTitle').textContent = resume.shortTitle;
+$('brandTitle').textContent = 'Autonomy · Networks · Linux';
 
 const content = $('content');
 content.innerHTML = renderPortfolio(stationOrder);
@@ -33,12 +33,121 @@ for (const id of stationOrder) {
     e.preventDefault();
     const target = document.getElementById(`sec-${id}`);
     if (!target) return;
+    manualScene = null;
     autoScrollUntil = performance.now() + 750;
     const top = Math.max(0, target.offsetTop - 72);
     window.scrollTo({ top, behavior: 'smooth' });
   });
   navLinks.append(a);
   navMap.set(id, a);
+}
+
+/* ---------- Live Systems Cockpit ---------- */
+const cockpitCanvas = $<HTMLCanvasElement>('cockpitCanvas');
+const cockpit = new CockpitRenderer(cockpitCanvas);
+const cockpitTabs = Array.from($('cockpitTabs').querySelectorAll<HTMLButtonElement>('.ctab'));
+const expCards = Array.from(content.querySelectorAll<HTMLElement>('.exp-card'));
+
+let manualScene: CockpitScene | null = null;
+let hoverScene: { scene: CockpitScene; focus: string } | null = null;
+
+function applyCockpitScene(scene: CockpitScene, focus = ''): void {
+  const meta = COCKPIT_META[scene];
+  cockpit.setScene(scene, focus);
+  $('cockpitBadge').textContent = meta.badge;
+  $('cockpitTitle').textContent = meta.title;
+  $('cockpitSub').textContent = focus ? `Focused: ${focus}` : meta.sub;
+  $('cockpitMetric').textContent = meta.metric;
+  for (const btn of cockpitTabs) {
+    btn.classList.toggle('active', btn.dataset.scene === scene);
+  }
+}
+
+for (const btn of cockpitTabs) {
+  btn.addEventListener('click', () => {
+    const s = btn.dataset.scene as CockpitScene | undefined;
+    if (!s) return;
+    manualScene = s;
+    applyCockpitScene(s);
+  });
+}
+
+// Clear manual cockpit override once user scrolls
+window.addEventListener(
+  'scroll',
+  () => {
+    if (manualScene && performance.now() > autoScrollUntil) manualScene = null;
+  },
+  { passive: true },
+);
+
+// Hovering any Experience, Project, or Skill card immediately previews its live system
+for (const card of expCards) {
+  const s = (card.dataset.scene as CockpitScene | undefined) ?? 'autonomy';
+  const org = card.dataset.org ?? '';
+  card.addEventListener('pointerenter', () => {
+    hoverScene = { scene: s, focus: org };
+    applyCockpitScene(s, org);
+  });
+  card.addEventListener('pointerleave', () => {
+    hoverScene = null;
+  });
+}
+
+for (const card of Array.from(content.querySelectorAll<HTMLElement>('.proj-card'))) {
+  const domain = card.dataset.domain ?? '';
+  card.addEventListener('pointerenter', () => {
+    hoverScene = { scene: 'projects', focus: domain };
+    applyCockpitScene('projects', domain);
+  });
+  card.addEventListener('pointerleave', () => {
+    hoverScene = null;
+  });
+}
+
+for (const card of Array.from(content.querySelectorAll<HTMLElement>('.skill-card'))) {
+  const grp = card.dataset.skillGroup ?? '';
+  card.addEventListener('pointerenter', () => {
+    hoverScene = { scene: 'skills', focus: grp };
+    applyCockpitScene('skills', grp);
+  });
+  card.addEventListener('pointerleave', () => {
+    hoverScene = null;
+  });
+}
+
+function sceneForScroll(active: StationId): { scene: CockpitScene; activeCard: HTMLElement | null } {
+  if (active === 'experience' && expCards.length > 0) {
+    const probeY = window.scrollY + Math.min(280, window.innerHeight * 0.36);
+    let best = expCards[0];
+    let bestDist = Infinity;
+    for (const c of expCards) {
+      const rect = c.getBoundingClientRect();
+      const mid = rect.top + window.scrollY + rect.height * 0.35;
+      const d = Math.abs(mid - probeY);
+      if (d < bestDist) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    const sc = (best.dataset.scene as CockpitScene | undefined) ?? 'autonomy';
+    return { scene: sc, activeCard: best };
+  }
+  switch (active) {
+    case 'overview':
+      return { scene: 'overview', activeCard: null };
+    case 'projects':
+      return { scene: 'projects', activeCard: null };
+    case 'research':
+      return { scene: 'research', activeCard: null };
+    case 'skills':
+      return { scene: 'skills', activeCard: null };
+    case 'education':
+    case 'contact':
+      return { scene: 'uplink', activeCard: null };
+    default:
+      return { scene: 'overview', activeCard: null };
+  }
 }
 
 /* ---------- Scroll-Driven Autonomous Track ---------- */
@@ -77,6 +186,7 @@ function computeMilestones(): void {
 }
 
 track.onSeek = (progress, smooth) => {
+  manualScene = null;
   if (smooth) autoScrollUntil = performance.now() + 650;
   window.scrollTo({
     top: progress * maxScrollY(),
@@ -100,19 +210,32 @@ function detectActiveStation(): StationId {
   return current;
 }
 
-function syncNavHighlight(id: StationId): void {
-  if (id === activeId && navMap.get(id)?.classList.contains('active')) return;
-  activeId = id;
-  for (const [k, el] of navMap) {
-    el.classList.toggle('active', k === id);
+function syncUI(): void {
+  const id = detectActiveStation();
+  if (id !== activeId || !navMap.get(id)?.classList.contains('active')) {
+    activeId = id;
+    for (const [k, el] of navMap) el.classList.toggle('active', k === id);
+    track.setActiveStation(id);
   }
-  track.setActiveStation(id);
+
+  const { scene, activeCard } = sceneForScroll(id);
+  for (const c of expCards) {
+    c.classList.toggle('is-live', c === activeCard);
+  }
+
+  if (manualScene) {
+    applyCockpitScene(manualScene);
+  } else if (hoverScene) {
+    applyCockpitScene(hoverScene.scene, hoverScene.focus);
+  } else {
+    applyCockpitScene(scene, activeCard?.dataset.org ?? '');
+  }
 }
 
 new ResizeObserver(() => computeMilestones()).observe(content);
 window.addEventListener('resize', () => computeMilestones());
 computeMilestones();
-syncNavHighlight(detectActiveStation());
+syncUI();
 
 /* ---------- Plain / Print View ---------- */
 const plain = $('plain');
@@ -135,6 +258,7 @@ function setPlain(on: boolean): void {
   if (!on) {
     computeMilestones();
     track.resize();
+    cockpit.resize();
   }
 }
 plainToggle.addEventListener('click', () => setPlain(!plainOn));
@@ -155,14 +279,15 @@ function frame(now: number): void {
     const progress = window.scrollY / maxScrollY();
     track.setTargetProgress(progress, now < autoScrollUntil);
     const tele = track.update(dt);
-    if (!trackDock.classList.contains('collapsed')) {
-      track.draw();
-    }
+    if (!trackDock.classList.contains('collapsed')) track.draw();
+
+    cockpit.update(dt);
+    cockpit.draw();
 
     hudAcc += dt;
     if (hudAcc >= 0.08) {
       hudAcc = 0;
-      syncNavHighlight(detectActiveStation());
+      syncUI();
       $('tDist').textContent = `${tele.distM.toFixed(1)} m`;
       $('tVel').textContent = `${tele.velocityMs >= 0 ? '+' : ''}${tele.velocityMs.toFixed(1)} m/s`;
       $('tPitch').textContent = `${tele.pitchDeg >= 0 ? '+' : ''}${tele.pitchDeg.toFixed(1)}°`;
