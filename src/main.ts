@@ -1,11 +1,9 @@
 import './style.css';
-import { resume, stationMeta, stationOrder } from './data/resume';
+import { resume, stationOrder } from './data/resume';
 import type { StationId } from './data/resume';
-import { Renderer } from './render';
-import { Simulation } from './sim/sim';
-import type { Keys } from './sim/sim';
-import { stationContaining } from './sim/map';
-import { renderPlain, renderSection, sectionTitle } from './ui/sections';
+import { TrackRenderer } from './render';
+import type { TrackMilestone } from './render';
+import { renderPlain, renderPortfolio, sectionTitle } from './ui/sections';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -13,124 +11,110 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 
-const sim = new Simulation();
-const canvas = $<HTMLCanvasElement>('view');
-const renderer = new Renderer(canvas, sim);
-
-document.title = `${resume.name} - Portfolio`;
+document.title = `${resume.name} · Portfolio`;
 $('brandName').textContent = resume.name;
 $('brandTitle').textContent = resume.shortTitle;
 
-/* ---------- Drawer ---------- */
-const drawer = $('drawer');
-const drawerBody = $('drawerBody');
-let openId: StationId | null = null;
+const content = $('content');
+content.innerHTML = renderPortfolio(stationOrder);
 
-function openStation(id: StationId): void {
-  openId = id;
-  $('drawerTitle').textContent = `${stationMeta[id].icon} ${sectionTitle(id)}`;
-  drawerBody.innerHTML = renderSection(id);
-  drawerBody.scrollTop = 0;
-  drawer.classList.add('open');
-  drawer.setAttribute('aria-hidden', 'false');
-  renderer.viewShiftTarget = window.innerWidth > 900 ? -Math.min(440, window.innerWidth * 0.4) / 2 : 0;
-}
+/* ---------- Top Navigation ---------- */
+const navLinks = $('navLinks');
+const navMap = new Map<StationId, HTMLAnchorElement>();
+let autoScrollUntil = 0;
 
-function closeDrawer(): void {
-  openId = null;
-  drawer.classList.remove('open');
-  drawer.setAttribute('aria-hidden', 'true');
-  renderer.viewShiftTarget = 0;
-}
-
-$('drawerClose').addEventListener('click', closeDrawer);
-document.addEventListener('pointerdown', (e) => {
-  if (!openId) return;
-  const t = e.target as HTMLElement;
-  if (drawer.contains(t) || t.closest('#chips')) return;
-  closeDrawer();
-});
-
-sim.onDock = (id) => openStation(id);
-
-/* ---------- Dispatch ---------- */
-function dispatch(id: StationId): void {
-  const st = sim.map.stations.find((s) => s.id === id);
-  if (!st) return;
-  if (sim.mode === 'DOCKED' && sim.currentStation === id) {
-    openStation(id);
-    return;
-  }
-  if ((sim.mode === 'PLANNING' || sim.mode === 'TRACKING') && sim.goalStation === id) return;
-  sim.setGoal(st.x, st.y, id);
-}
-
-renderer.onTap = (sx, sy) => {
-  const w = renderer.minimapToWorld(sx, sy) ?? renderer.screenToWorld(sx, sy);
-  const st = stationContaining(sim.map, w.x, w.y);
-  if (st) dispatch(st.id);
-  else sim.setGoal(w.x, w.y, null);
-};
-
-/* ---------- Chips ---------- */
-const chips = $('chips');
-const chipEls = new Map<StationId, HTMLElement>();
 for (const id of stationOrder) {
-  const wrap = document.createElement('span');
-  wrap.className = 'chip';
-  const main = document.createElement('button');
-  main.type = 'button';
-  main.className = 'chip-main';
-  main.dataset.id = id;
-  main.textContent = `${String(stationOrder.indexOf(id)).padStart(2, '0')} ${stationMeta[id].label}`;
-  main.title = `Drive to ${stationMeta[id].label} (double-click to open now)`;
-  main.addEventListener('click', () => dispatch(id));
-  main.addEventListener('dblclick', () => openStation(id));
-  const open = document.createElement('button');
-  open.type = 'button';
-  open.className = 'chip-open';
-  open.textContent = stationMeta[id].icon;
-  open.setAttribute('aria-label', `Open ${stationMeta[id].label} panel`);
-  open.title = `Open ${stationMeta[id].label} panel`;
-  open.addEventListener('click', () => openStation(id));
-  wrap.append(main, open);
-  chips.append(wrap);
-  chipEls.set(id, wrap);
+  const a = document.createElement('a');
+  a.className = 'nav-link';
+  a.href = `#sec-${id}`;
+  a.dataset.station = id;
+  a.textContent = sectionTitle(id);
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = document.getElementById(`sec-${id}`);
+    if (!target) return;
+    autoScrollUntil = performance.now() + 750;
+    const top = Math.max(0, target.offsetTop - 72);
+    window.scrollTo({ top, behavior: 'smooth' });
+  });
+  navLinks.append(a);
+  navMap.set(id, a);
 }
 
-/* ---------- HUD ---------- */
-const hud = $('hud');
-const hudToggle = $('hudToggle');
-const setHudCollapsed = (c: boolean): void => {
-  hud.classList.toggle('collapsed', c);
-  hudToggle.setAttribute('aria-expanded', String(!c));
-  $('hudCaret').textContent = c ? '+' : '-';
-};
-hudToggle.addEventListener('click', () => setHudCollapsed(!hud.classList.contains('collapsed')));
-setHudCollapsed(window.innerWidth < 700);
+/* ---------- Scroll-Driven Autonomous Track ---------- */
+const trackCanvas = $<HTMLCanvasElement>('trackCanvas');
+const track = new TrackRenderer(trackCanvas);
+const trackDock = $('trackDock');
+const trackToggle = $('trackToggle');
 
-const bindLayer = (id: string, key: keyof typeof renderer.layers): void => {
-  const el = $<HTMLInputElement>(id);
-  el.checked = renderer.layers[key];
-  el.addEventListener('change', () => {
-    renderer.layers[key] = el.checked;
+const setTrackCollapsed = (collapsed: boolean): void => {
+  trackDock.classList.toggle('collapsed', collapsed);
+  document.body.classList.toggle('track-collapsed', collapsed);
+  trackToggle.setAttribute('aria-expanded', String(!collapsed));
+  trackToggle.textContent = collapsed ? 'Show Track' : 'Minimize';
+  if (!collapsed) window.setTimeout(() => track.resize(), 240);
+};
+trackToggle.addEventListener('click', () => setTrackCollapsed(!trackDock.classList.contains('collapsed')));
+
+function maxScrollY(): number {
+  return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+}
+
+function computeMilestones(): void {
+  const maxY = maxScrollY();
+  const list: TrackMilestone[] = stationOrder.map((id) => {
+    if (id === 'overview') return { id, label: sectionTitle(id), progress: 0 };
+    if (id === 'contact') return { id, label: sectionTitle(id), progress: 1 };
+    const el = document.getElementById(`sec-${id}`);
+    const raw = el ? (el.offsetTop - 88) / maxY : 0;
+    return {
+      id,
+      label: sectionTitle(id),
+      progress: Math.min(0.95, Math.max(0.05, raw)),
+    };
+  });
+  track.setMilestones(list);
+}
+
+track.onSeek = (progress, smooth) => {
+  if (smooth) autoScrollUntil = performance.now() + 650;
+  window.scrollTo({
+    top: progress * maxScrollY(),
+    behavior: smooth ? 'smooth' : 'auto',
   });
 };
-bindLayer('lyLidar', 'lidar');
-bindLayer('lyGrid', 'grid');
-bindLayer('lyPath', 'path');
-bindLayer('lyFog', 'fog');
 
-let toastTimer = 0;
-sim.onMessage = (text) => {
-  const t = $('toast');
-  t.textContent = text;
-  t.classList.add('show');
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t.classList.remove('show'), 2600);
-};
+let activeId: StationId = 'overview';
 
-/* ---------- Plain view ---------- */
+function detectActiveStation(): StationId {
+  const scrollY = window.scrollY;
+  if (scrollY + window.innerHeight >= document.documentElement.scrollHeight - 28) {
+    return 'contact';
+  }
+  const probe = scrollY + Math.min(240, window.innerHeight * 0.34);
+  let current: StationId = 'overview';
+  for (const id of stationOrder) {
+    const el = document.getElementById(`sec-${id}`);
+    if (el && el.offsetTop <= probe) current = id;
+  }
+  return current;
+}
+
+function syncNavHighlight(id: StationId): void {
+  if (id === activeId && navMap.get(id)?.classList.contains('active')) return;
+  activeId = id;
+  for (const [k, el] of navMap) {
+    el.classList.toggle('active', k === id);
+  }
+  track.setActiveStation(id);
+}
+
+new ResizeObserver(() => computeMilestones()).observe(content);
+window.addEventListener('resize', () => computeMilestones());
+computeMilestones();
+syncNavHighlight(detectActiveStation());
+
+/* ---------- Plain / Print View ---------- */
 const plain = $('plain');
 const app = $('app');
 const plainToggle = $('plainToggle');
@@ -139,7 +123,6 @@ let plainOn = false;
 function setPlain(on: boolean): void {
   plainOn = on;
   if (on) {
-    closeDrawer();
     plain.innerHTML = renderPlain(stationOrder);
     $('plainBack').addEventListener('click', () => setPlain(false));
     $('plainPrint').addEventListener('click', () => window.print());
@@ -147,98 +130,48 @@ function setPlain(on: boolean): void {
   }
   plain.hidden = !on;
   app.hidden = on;
-  document.body.classList.toggle('plain-on', on);
   plainToggle.setAttribute('aria-pressed', String(on));
   history.replaceState(null, '', on ? '#plain' : location.pathname + location.search);
-  if (!on) renderer.resize();
+  if (!on) {
+    computeMilestones();
+    track.resize();
+  }
 }
 plainToggle.addEventListener('click', () => setPlain(!plainOn));
 
-/* Printing always yields the plain layout. */
 window.addEventListener('beforeprint', () => {
-  if (!plainOn) {
-    plain.innerHTML = renderPlain(stationOrder);
-    document.body.classList.add('printing');
-  }
-});
-window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
-
-/* ---------- Keyboard ---------- */
-const keyMap: Record<string, keyof Keys> = {
-  w: 'forward', arrowup: 'forward',
-  s: 'back', arrowdown: 'back',
-  a: 'left', arrowleft: 'left',
-  d: 'right', arrowright: 'right',
-  ' ': 'brake',
-};
-
-function onKey(e: KeyboardEvent, down: boolean): void {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const t = e.target as HTMLElement;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-  if (down && e.key === 'Escape') {
-    if (openId) closeDrawer();
-    return;
-  }
-  if (plainOn) return;
-  const k = e.key.toLowerCase();
-  if (down && k === 'r') {
-    sim.reset();
-    e.preventDefault();
-    return;
-  }
-  const action = keyMap[k];
-  if (!action) return;
-  e.preventDefault();
-  sim.keys[action] = down;
-}
-window.addEventListener('keydown', (e) => onKey(e, true));
-window.addEventListener('keyup', (e) => onKey(e, false));
-window.addEventListener('blur', () => {
-  sim.keys.forward = sim.keys.back = sim.keys.left = sim.keys.right = sim.keys.brake = false;
+  if (!plainOn) plain.innerHTML = renderPlain(stationOrder);
 });
 
-/* ---------- Main loop ---------- */
+/* ---------- Animation Loop ---------- */
 let last = performance.now();
-let fps = 60;
 let hudAcc = 0;
 
 function frame(now: number): void {
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
+
   if (!plainOn) {
-    sim.update(dt);
-    renderer.update(dt);
-    renderer.draw();
-    if (dt > 0) fps += (1 / dt - fps) * 0.1;
+    const progress = window.scrollY / maxScrollY();
+    track.setTargetProgress(progress, now < autoScrollUntil);
+    const tele = track.update(dt);
+    if (!trackDock.classList.contains('collapsed')) {
+      track.draw();
+    }
+
     hudAcc += dt;
-    if (hudAcc > 0.12) {
+    if (hudAcc >= 0.08) {
       hudAcc = 0;
-      updateHud();
+      syncNavHighlight(detectActiveStation());
+      $('tDist').textContent = `${tele.distM.toFixed(1)} m`;
+      $('tVel').textContent = `${tele.velocityMs >= 0 ? '+' : ''}${tele.velocityMs.toFixed(1)} m/s`;
+      $('tPitch').textContent = `${tele.pitchDeg >= 0 ? '+' : ''}${tele.pitchDeg.toFixed(1)}°`;
+      const modeEl = $('tMode');
+      modeEl.textContent = tele.mode;
+      modeEl.dataset.mode = tele.mode;
     }
   }
   requestAnimationFrame(frame);
-}
-
-function updateHud(): void {
-  const v = sim.vehicle;
-  const deg = (r: number): number => (r * 180) / Math.PI;
-  $('hPos').textContent = `${v.x.toFixed(1)}, ${v.y.toFixed(1)} m`;
-  $('hTheta').textContent = `${deg(v.theta).toFixed(0)} deg`;
-  $('hVel').textContent = `${v.v.toFixed(2)} m/s`;
-  $('hSteer').textContent = `${deg(v.delta).toFixed(1)} deg`;
-  const mode = $('hMode');
-  mode.textContent = sim.mode;
-  mode.dataset.mode = sim.mode;
-  $('hExplored').textContent = `${(sim.grid.exploredFraction() * 100).toFixed(0)}%`;
-  $('hFps').textContent = fps.toFixed(0);
-
-  for (const [id, el] of chipEls) {
-    const docked = sim.mode === 'DOCKED' && sim.currentStation === id;
-    const target = (sim.mode === 'PLANNING' || sim.mode === 'TRACKING') && sim.goalStation === id;
-    el.classList.toggle('is-docked', docked);
-    el.classList.toggle('is-target', target);
-  }
 }
 
 if (location.hash === '#plain') setPlain(true);
