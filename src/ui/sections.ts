@@ -1,5 +1,5 @@
 import { resume, stationMeta } from '../data/resume';
-import type { Link, StationId } from '../data/resume';
+import type { ExperienceItem, Link, StationId } from '../data/resume';
 
 export function esc(s: string): string {
   return s
@@ -10,14 +10,25 @@ export function esc(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function link(l: Link, cls = ''): string {
+function link(l: Link, cls = '', labelOverride?: string): string {
   const external = /^https?:/.test(l.href);
   const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
   const classAttr = cls ? ` class="${cls}"` : '';
-  return `<a href="${esc(l.href)}"${classAttr}${attrs}>${esc(l.label)}</a>`;
+  return `<a href="${esc(l.href)}"${classAttr}${attrs}>${esc(labelOverride ?? l.label)}</a>`;
 }
 
 const tag = (s?: string): string => (s ? `<span class="tag">${esc(s)}</span>` : '');
+
+function experienceScene(e: ExperienceItem): { scene: 'autonomy' | 'network' | 'systems'; tag: string } {
+  const hay = `${e.org} ${e.role} ${e.domain ?? ''} ${e.stack ?? ''}`.toLowerCase();
+  if (hay.includes('sonic') || hay.includes('network')) {
+    return { scene: 'network', tag: 'SUBSYSTEM // NETWORKING & TRAFFIC TELEMETRY' };
+  }
+  if (hay.includes('waycrate') || hay.includes('wayland') || hay.includes('linux') || hay.includes('teaching')) {
+    return { scene: 'systems', tag: 'SUBSYSTEM // LINUX & COMPOSITOR SYSTEMS' };
+  }
+  return { scene: 'autonomy', tag: 'SUBSYSTEM // AUTONOMOUS FLEETS & SLAM' };
+}
 
 function overview(): string {
   const highlights = resume.highlights
@@ -27,15 +38,15 @@ function overview(): string {
     )
     .join('');
 
-  return `<div class="hero-eyebrow"><span class="hero-dot"></span>${esc(resume.shortTitle)}</div>
+  return `<div class="hero-eyebrow"><span class="hero-dot"></span>Autonomous Systems &middot; Networking &middot; Linux</div>
     <h1>${esc(resume.name)}</h1>
     <p class="hero-sub">${esc(resume.title)}</p>
     <div class="hero-cta">
       <a class="btn primary" href="${esc(resume.pdfHref)}" download>Download R&eacute;sum&eacute; PDF</a>
-      ${link(resume.github, 'btn')}
-      ${link(resume.linkedin, 'btn')}
+      ${link(resume.github, 'btn', 'GitHub')}
+      ${link(resume.linkedin, 'btn', 'LinkedIn')}
       <a class="btn" href="mailto:${esc(resume.email)}">Email</a>
-      ${resume.archiveLinks.map((l) => link(l, 'btn subtle')).join('')}
+      ${resume.archiveLinks.map((l) => link(l, 'btn subtle', 'GSoC Archive \u2197')).join('')}
     </div>
     <div class="highlights-grid">${highlights}</div>`;
 }
@@ -43,6 +54,7 @@ function overview(): string {
 function experience(): string {
   const items = resume.experience
     .map((e) => {
+      const meta = experienceScene(e);
       const bullets = e.bullets
         .map((b) => {
           const head = b.title
@@ -56,7 +68,8 @@ function experience(): string {
           ? `<div class="meta2">${tag(e.domain)}${e.stack ? `<span class="stack">${esc(e.stack)}</span>` : ''}</div>`
           : '';
       const links = e.links ? `<p class="links">${e.links.map((l) => link(l)).join(' \u00b7 ')}</p>` : '';
-      return `<article class="item">
+      return `<article class="item exp-card" data-scene="${meta.scene}" data-org="${esc(e.org)}">
+        <div class="exp-signal">${meta.tag}</div>
         <header><h3>${esc(e.org)}</h3><span class="dates">${esc(e.start)} \u2013 ${esc(e.end)}</span></header>
         <div class="meta">${esc(e.role)} \u00b7 ${esc(e.location)}</div>
         ${metaRow}
@@ -70,7 +83,7 @@ function experience(): string {
 function projects(): string {
   const cards = resume.projects
     .map(
-      (p) => `<article class="item">
+      (p) => `<article class="item proj-card" data-domain="${esc(p.domain)}">
         <header><h3>${esc(p.name)}</h3>${tag(p.domain)}</header>
         <div class="meta2"><span class="stack">${esc(p.stack)}</span></div>
         <p>${esc(p.text)}</p>
@@ -110,7 +123,7 @@ function skills(): string {
   const groups = resume.skills
     .map(
       (g) =>
-        `<div class="skill-card"><h4>${esc(g.group)}</h4><div class="chips">${g.items.map((i) => `<span class="tag">${esc(i)}</span>`).join('')}</div></div>`,
+        `<div class="skill-card" data-skill-group="${esc(g.group)}"><h4>${esc(g.group)}</h4><div class="chips">${g.items.map((i) => `<span class="tag">${esc(i)}</span>`).join('')}</div></div>`,
     )
     .join('');
   return `<div class="skills-grid">${groups}</div><p class="note">${esc(resume.skillsNote)}</p>`;
