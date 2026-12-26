@@ -28,6 +28,9 @@ coverage/
 # Node modules
 node_modules/
 
+# Build output
+dist/
+
 # Temporary folders
 tmp/
 temp/
