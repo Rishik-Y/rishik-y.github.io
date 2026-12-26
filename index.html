@@ -3,60 +3,42 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Interactive autonomous-vehicle portfolio of Rishik Yalamanchili." />
-  <meta name="theme-color" content="#0b0f14" />
-  <title>Rishik Yalamanchili - Portfolio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f14'/%3E%3Cpath d='M6 22 L26 16 L6 10 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <meta name="description" content="Rishik Yalamanchili — Robotics, Autonomous Systems & Systems Engineering Portfolio." />
+  <meta name="theme-color" content="#070b12" />
+  <title>Rishik Yalamanchili · Portfolio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Cpath d='M6 22 L26 16 L6 10 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
 </head>
 <body>
   <div id="app">
     <header id="topbar">
-      <div class="brand">
+      <a class="brand" href="#sec-overview">
         <span class="name" id="brandName"></span>
         <span class="title" id="brandTitle"></span>
-      </div>
-      <nav id="chips" aria-label="Stations"></nav>
+      </a>
+      <nav id="navLinks" aria-label="Portfolio sections"></nav>
       <div class="actions">
-        <button id="plainToggle" class="btn primary" type="button" aria-pressed="false">Plain View</button>
-        <a id="pdfLink" class="btn" href="./resume.pdf" download>Download PDF</a>
+        <button id="plainToggle" class="btn" type="button" aria-pressed="false">Plain / Print</button>
+        <a id="pdfLink" class="btn primary" href="./resume.pdf" download>Download PDF</a>
       </div>
     </header>
 
-    <main id="stage">
-      <canvas id="view" aria-label="Autonomous vehicle map. Click to drive the vehicle."></canvas>
+    <main id="content" class="portfolio-main"></main>
 
-      <section id="hud" class="hud">
-        <button id="hudToggle" class="hud-head" type="button" aria-expanded="true">
-          <span>TELEMETRY</span><span id="hudCaret">-</span>
-        </button>
-        <div id="hudBody" class="hud-body">
-          <div class="row"><span>x, y</span><b id="hPos">-</b></div>
-          <div class="row"><span>theta</span><b id="hTheta">-</b></div>
-          <div class="row"><span>v</span><b id="hVel">-</b></div>
-          <div class="row"><span>steer</span><b id="hSteer">-</b></div>
-          <div class="row"><span>mode</span><b id="hMode">-</b></div>
-          <div class="row"><span>explored</span><b id="hExplored">-</b></div>
-          <div class="row"><span>fps</span><b id="hFps">-</b></div>
-          <div class="layers">
-            <label><input type="checkbox" id="lyLidar" checked /> LiDAR</label>
-            <label><input type="checkbox" id="lyGrid" checked /> Occupancy Grid</label>
-            <label><input type="checkbox" id="lyPath" checked /> Planned Path</label>
-            <label><input type="checkbox" id="lyFog" checked /> Fog of War</label>
-          </div>
-          <p class="hint">Click map to drive. WASD / arrows = teleop, Space = brake, R = reset, wheel = zoom.</p>
+    <section id="trackDock" class="track-dock" aria-label="Scroll-driven autonomous vehicle telemetry track">
+      <div class="track-bar">
+        <div class="track-meta">
+          <span class="track-badge" id="tMode" data-mode="IDLE">IDLE</span>
+          <span class="track-stat">DIST <b id="tDist">0.0 m</b></span>
+          <span class="track-stat">VEL <b id="tVel">0.0 m/s</b></span>
+          <span class="track-stat hide-sm">PITCH <b id="tPitch">0.0°</b></span>
+          <span class="track-hint hide-md">Scroll to drive · Click track to jump</span>
         </div>
-      </section>
-
-      <div id="toast" role="status" aria-live="polite"></div>
-
-      <aside id="drawer" aria-hidden="true" aria-label="Resume details">
-        <div class="drawer-head">
-          <h2 id="drawerTitle"></h2>
-          <button id="drawerClose" type="button" aria-label="Close panel">Esc</button>
-        </div>
-        <div id="drawerBody" class="drawer-body"></div>
-      </aside>
-    </main>
+        <button id="trackToggle" class="track-toggle" type="button" aria-expanded="true">Minimize</button>
+      </div>
+      <div class="track-canvas-wrap">
+        <canvas id="trackCanvas" aria-label="Interactive autonomous vehicle road track. Click or drag to jump to any section."></canvas>
+      </div>
+    </section>
   </div>
 
   <div id="plain" hidden></div>
