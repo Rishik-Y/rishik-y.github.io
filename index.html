@@ -1,20 +1,65 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Rishik Yalamanchili — autonomous systems, computer vision, and open-source systems engineering."><title>Field Notes — Rishik Yalamanchili</title><style>
-:root{--paper:#f6f1e4;--ink:#242e24;--dim:#4d5949;--line:#c8caba;--rust:#8b3c23;--mono:ui-monospace,monospace}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}a{color:inherit;text-underline-offset:.25em}a:focus-visible,button:focus-visible{outline:3px solid var(--rust);outline-offset:4px}header,main,footer{width:min(1360px,calc(100% - 2*clamp(16px,4vw,70px)));margin:auto}header,footer,nav,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}header,footer{justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line)}.stamp,.meta,figcaption{font:600 .75rem/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}.meta{color:var(--rust)}.hero{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:clamp(24px,4vw,60px);align-items:center;padding:clamp(35px,6vw,86px) 0}h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.04;margin:0}h1{font-size:clamp(2.6rem,6.2vw,6.7rem);letter-spacing:-.07em;margin:.18em 0 .28em;overflow-wrap:anywhere}h2{font-size:clamp(2.4rem,5vw,4.7rem);letter-spacing:-.05em;margin-bottom:24px}h3{font-size:clamp(1.7rem,3vw,2.5rem);letter-spacing:-.035em}.intro{font-size:clamp(1rem,1.5vw,1.23rem);max-width:38ch;color:var(--dim)}.primary{background:var(--ink);color:var(--paper);padding:10px 15px;text-decoration:none}.plate{margin:0;background:#d6dbc3;border:1px solid #aeb39d}.plate svg{display:block;width:100%;height:auto}.plate a:hover circle,.plate a:focus-visible circle{stroke:#252e24;stroke-width:6}figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 13px;border-top:1px solid #aeb39d}button{font:inherit;color:inherit;background:transparent;border:1px solid #647058;cursor:pointer;padding:6px 9px}button:hover{background:#e8ebd9}.content{border-top:1px solid var(--line);padding:35px 0}.entry{display:grid;grid-template-columns:minmax(0,.38fr) minmax(0,1fr);gap:18px;padding:23px 0;border-top:1px solid var(--line);scroll-margin-top:12px}.entry:target{background:#e8e8d4}.entry p{max-width:72ch;margin:.7em 0 0}.stack{font:.86rem/1.5 var(--mono);color:var(--dim)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{padding:18px;border:1px solid var(--line)}.card h3{margin-top:8px}.card p:last-child{margin-bottom:0}footer{border-top:1px solid var(--line);border-bottom:0}@media(max-width:820px){.hero,.entry,.cards{grid-template-columns:1fr}.entry{gap:8px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#rover{display:none}}@media print{header nav,figure,.actions{display:none}.hero,.entry{display:block}.entry,.card{break-inside:avoid}body{background:white;color:black}}
-</style></head><body>
-<header><a class="stamp" href="#top">RY / Field Notes</a><nav aria-label="Main"><a href="#work">Selected work</a><a href="#resume">Résumé</a><a href="/GSoC/">GSoC archive</a></nav></header>
-<main id="top"><section class="hero" aria-labelledby="name"><div><p class="meta">Portfolio / Systems &amp; autonomy</p><h1 id="name">Rishik<br>Yalamanchili</h1><p class="intro">I build fleet simulators, mobile mapping tools, and open-source systems software.</p><div class="actions"><a class="primary" href="#work">Explore my work ↓</a><a href="https://github.com/Rishik-Y">GitHub ↗</a></div></div>
-<figure class="plate"><svg viewBox="0 0 720 510" xmlns="http://www.w3.org/2000/svg" aria-labelledby="map-title map-desc"><title id="map-title">Illustrated autonomous test site</title><desc id="map-desc">Three numbered stops lead directly to selected projects. The rover follows an illustrated path, not recorded telemetry.</desc><defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#72815f" opacity=".24"/></pattern><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V8" stroke="#657452" opacity=".5"/></pattern></defs><path fill="url(#grid)" d="M0 0H720V510H0Z"/><g fill="none" stroke="#84936d"><path d="M-24 177Q81 118 155 116T294 44T429-18M-23 157Q70 101 143 99T274 28T392-22M-23 134Q61 76 129 80T250 7M-22 111Q56 53 114 60T223-10M-18 83Q42 29 94 32T182-18M-15 58Q31 12 70 8M-30 200Q81 140 166 135T315 65T472-18"/><path d="M392 519Q460 429 556 405T745 335M426 522Q489 456 578 427T744 363M458 523Q519 471 601 450T743 391M502 523Q549 490 620 474T748 418M544 523Q585 501 641 491T746 451M347 524Q420 420 535 386T747 310"/></g><path d="M83 338l75-46 48 32-76 50zM487 84l80-21 49 37-73 26zM492 326l62-34 46 21-62 37z" fill="url(#hatch)" stroke="#6f7f5e"/><path d="M0 420Q107 406 185 452T360 510" fill="none" stroke="#9fb6a2" stroke-width="17"/><g fill="#273325" font-family="monospace" font-size="15"><text x="24" y="34">TEST SITE / 01</text><text x="24" y="55">ILLUSTRATED TERRAIN</text><text x="655" y="42">N ↑</text><text x="27" y="486">NOT TO SCALE</text></g>
-<path id="route" d="M98 405C147 401 192 381 221 344S232 289 192 260S135 216 163 191S244 194 283 177S355 103 412 117S430 170 486 187S599 186 618 231S568 285 512 291S390 285 366 330S404 405 473 421" fill="none" stroke="#f6f1e4" stroke-width="18" stroke-linecap="round"/><use href="#route" style="stroke:#8b3c23;stroke-width:2;stroke-dasharray:5 5"/>
-<g fill="#f6f1e4" stroke="#8b3c23" stroke-width="3" font-family="monospace" font-size="21" text-anchor="middle"><a href="#manthan" aria-label="01 MANTHAN fleet simulator"><circle cx="221" cy="344" r="24"/><text x="221" y="351" fill="#242e24" stroke="none">01</text></a><a href="#smartmapper" aria-label="02 SmartMapper mobile mapping"><circle cx="412" cy="117" r="24"/><text x="412" y="124" fill="#242e24" stroke="none">02</text></a><a href="#sonic" aria-label="03 SONiC network tooling"><circle cx="618" cy="231" r="24"/><text x="618" y="238" fill="#242e24" stroke="none">03</text></a></g>
-<g fill="#273325" font-family="monospace" font-size="16" font-weight="bold" pointer-events="none"><text x="250" y="368">FLEET SIM</text><text x="367" y="82">MOBILE SLAM</text><text x="511" y="269">NETWORK OPS</text></g><g id="rover" transform="translate(98 405)" pointer-events="none"><path d="M8-4L52-20V20L8 4Z" fill="#b85832" opacity=".24"/><rect x="-14" y="-8" width="28" height="16" rx="4" fill="#8b3c23" stroke="#f6f1e4" stroke-width="2"/><path d="M4-5v10" stroke="#f6f1e4" stroke-width="2"/></g></svg><figcaption><span>Fig. 01 — Three stops, one test site</span><button type="button" id="replay" hidden>▶ Replay route</button></figcaption></figure></section>
-<section class="content" id="work"><p class="meta">01 / Case notes</p><h2>Selected work</h2><article class="entry" id="manthan"><div class="meta">01 / Fleet simulation<br>BSES Research Lab</div><div><h3>MANTHAN</h3><p>Built a terrain editor and physics-based fleet simulator using real elevation and road-network maps, including Gevra Coal Mine and Minato Mirai. It combines A* routing, 10 Hz model predictive control for fleets of 50+ vehicles, and live pitch, roll, radar, and LiDAR telemetry.</p><p class="stack">Python · Rust · C++ · Panda3D</p></div></article><article class="entry" id="smartmapper"><div class="meta">02 / Mobile mapping<br>BSES Research Lab</div><div><h3>SmartMapper</h3><p>Built an Android mapping engine around ORB-SLAM3 that runs without ARCore. A dual-thread pipeline and zero-copy JNI bridge support real-time six-degree-of-freedom pose tracking and 3D point-cloud rendering. Accepted at IEEE APSCON 2027.</p><p class="stack">C++ · Java · JNI · OpenGL ES</p></div></article><article class="entry" id="sonic"><div class="meta">03 / Network tooling<br>Linux Foundation · 2026</div><div><h3>SONiC traffic visibility</h3><p>Implemented Top-N Interface Traffic Visibility. It calculates throughput from changes in interface counters so operators can see their busiest interfaces in real time with low monitoring overhead.</p></div></article></section>
-<section class="content"><p class="meta">02 / Other builds</p><h2>From the workbench</h2><div class="cards"><article class="card"><span class="meta">Remote sensing</span><h3>InternMamba</h3><p>Combined deformable convolutions, a state-space bridge, and a query decoder for land-cover segmentation. Reported 55.3%+ mIoU on LoveDA.</p></article><article class="card"><span class="meta">Backend systems</span><h3>AI Diff Reviewer</h3><p>Built a Go service that reviews diffs asynchronously in a worker pool and streams results over Server-Sent Events.</p></article><article class="card"><span class="meta">Linux / Graphics</span><h3>Wluma</h3><p>Added Vulkan support for brightness detection and fixed a memory leak and a crash after Hyprland dropped wlroots.</p></article></div></section>
-<section class="content" id="resume"><p class="meta">03 / Background</p><h2>Résumé</h2><article class="entry"><div class="meta">Experience</div><div><h3>Research &amp; systems</h3><p>Research Intern, BSES Research Lab · Aug 2025–present</p><p>Network Tooling &amp; Systems Developer, Linux Foundation (SONiC) · May–Aug 2026</p><p>Teaching Assistant, Computer System Programming, Dhirubhai Ambani University · Jul–Dec 2026. Mentored students in Linux and C++ debugging and graded practical exams.</p><p>Google Summer of Code, Waycrate · May–Aug 2025. <a href="/GSoC/">Open the original GSoC project site ↗</a></p></div></article><article class="entry"><div class="meta">Education</div><div><h3>Dhirubhai Ambani University</h3><p>B.Tech (Honours), Information and Communication Technology · Minor in Robotics and Autonomous Systems · 2023–2027</p><p>Campus Tech Committee core member, 2024–2025. First place, Winter of Code 2025, Computer System Programming track.</p></div></article></section></main>
-<footer><span class="stamp">Rishik Yalamanchili</span><nav aria-label="Contact"><a href="mailto:Yalamanchilirishik@gmail.com">Email</a><a href="https://linkedin.com/in/Rishik">LinkedIn</a><a href="https://github.com/Rishik-Y">GitHub</a></nav></footer>
-<script>
-const button=document.getElementById('replay'),route=document.getElementById('route'),rover=document.getElementById('rover');const reduced=matchMedia('(prefers-reduced-motion: reduce)'),length=route.getTotalLength();let frame=0,running=false;
-function reset(){cancelAnimationFrame(frame);running=false;button.textContent='▶ Replay route';rover.setAttribute('transform','translate(98 405)')}
-function motion(){if(reduced.matches)reset();button.hidden=reduced.matches}reduced.addEventListener('change',motion);motion();
-button.addEventListener('click',()=>{if(running){reset();return}running=true;button.textContent='Stop replay';const start=performance.now();function tick(now){const t=Math.min(1,Math.max(0,(now-start)/6500)),d=t*length,p=route.getPointAtLength(d),a=route.getPointAtLength(Math.max(0,d-1)),b=route.getPointAtLength(Math.min(length,d+1));rover.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI})`);if(t<1)frame=requestAnimationFrame(tick);else{running=false;button.textContent='▶ Replay route'}}frame=requestAnimationFrame(tick)});
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Interactive autonomous-vehicle portfolio of Rishik Yalamanchili." />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>Rishik Yalamanchili - Portfolio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f14'/%3E%3Cpath d='M6 22 L26 16 L6 10 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">
+        <span class="name" id="brandName"></span>
+        <span class="title" id="brandTitle"></span>
+      </div>
+      <nav id="chips" aria-label="Stations"></nav>
+      <div class="actions">
+        <button id="plainToggle" class="btn primary" type="button" aria-pressed="false">Plain View</button>
+        <a id="pdfLink" class="btn" href="./resume.pdf" download>Download PDF</a>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="view" aria-label="Autonomous vehicle map. Click to drive the vehicle."></canvas>
+
+      <section id="hud" class="hud">
+        <button id="hudToggle" class="hud-head" type="button" aria-expanded="true">
+          <span>TELEMETRY</span><span id="hudCaret">-</span>
+        </button>
+        <div id="hudBody" class="hud-body">
+          <div class="row"><span>x, y</span><b id="hPos">-</b></div>
+          <div class="row"><span>theta</span><b id="hTheta">-</b></div>
+          <div class="row"><span>v</span><b id="hVel">-</b></div>
+          <div class="row"><span>steer</span><b id="hSteer">-</b></div>
+          <div class="row"><span>mode</span><b id="hMode">-</b></div>
+          <div class="row"><span>explored</span><b id="hExplored">-</b></div>
+          <div class="row"><span>fps</span><b id="hFps">-</b></div>
+          <div class="layers">
+            <label><input type="checkbox" id="lyLidar" checked /> LiDAR</label>
+            <label><input type="checkbox" id="lyGrid" checked /> Occupancy Grid</label>
+            <label><input type="checkbox" id="lyPath" checked /> Planned Path</label>
+            <label><input type="checkbox" id="lyFog" checked /> Fog of War</label>
+          </div>
+          <p class="hint">Click map to drive. WASD / arrows = teleop, Space = brake, R = reset, wheel = zoom.</p>
+        </div>
+      </section>
+
+      <div id="toast" role="status" aria-live="polite"></div>
+
+      <aside id="drawer" aria-hidden="true" aria-label="Resume details">
+        <div class="drawer-head">
+          <h2 id="drawerTitle"></h2>
+          <button id="drawerClose" type="button" aria-label="Close panel">Esc</button>
+        </div>
+        <div id="drawerBody" class="drawer-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="plain" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
