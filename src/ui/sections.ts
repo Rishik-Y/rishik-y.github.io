@@ -1,6 +1,8 @@
 import { resume, stationMeta } from '../data/resume';
 import type { ExperienceItem, Link, StationId } from '../data/resume';
 
+export type ExpZone = 'autonomy' | 'teaching' | 'network' | 'systems';
+
 export function esc(s: string): string {
   return s
     .replace(/&/g, '&amp;')
@@ -19,15 +21,18 @@ function link(l: Link, cls = '', labelOverride?: string): string {
 
 const tag = (s?: string): string => (s ? `<span class="tag">${esc(s)}</span>` : '');
 
-function experienceScene(e: ExperienceItem): { scene: 'autonomy' | 'network' | 'systems'; tag: string } {
+function classifyExperience(e: ExperienceItem): { zone: ExpZone; kicker: string } {
   const hay = `${e.org} ${e.role} ${e.domain ?? ''} ${e.stack ?? ''}`.toLowerCase();
   if (hay.includes('sonic') || hay.includes('network')) {
-    return { scene: 'network', tag: 'SUBSYSTEM // NETWORKING & TRAFFIC TELEMETRY' };
+    return { zone: 'network', kicker: 'CHAPTER // NETWORKS & TRAFFIC VISIBILITY' };
   }
-  if (hay.includes('waycrate') || hay.includes('wayland') || hay.includes('linux') || hay.includes('teaching')) {
-    return { scene: 'systems', tag: 'SUBSYSTEM // LINUX & COMPOSITOR SYSTEMS' };
+  if (hay.includes('teaching') || hay.includes('academic')) {
+    return { zone: 'teaching', kicker: 'CHAPTER // TEACHING & SYSTEMS MENTORSHIP' };
   }
-  return { scene: 'autonomy', tag: 'SUBSYSTEM // AUTONOMOUS FLEETS & SLAM' };
+  if (hay.includes('waycrate') || hay.includes('wayland') || hay.includes('summer of code')) {
+    return { zone: 'systems', kicker: 'CHAPTER // LINUX SYSTEMS & WAYLAND CAPTURE' };
+  }
+  return { zone: 'autonomy', kicker: 'CHAPTER // AUTONOMOUS SYSTEMS & 3D SLAM' };
 }
 
 function overview(): string {
@@ -38,7 +43,7 @@ function overview(): string {
     )
     .join('');
 
-  return `<div class="hero-eyebrow"><span class="hero-dot"></span>Autonomous Systems &middot; Networking &middot; Linux</div>
+  return `<div class="hero-eyebrow"><span class="hero-dot"></span>Autonomous Systems &middot; Networks &middot; Linux Systems</div>
     <h1>${esc(resume.name)}</h1>
     <p class="hero-sub">${esc(resume.title)}</p>
     <div class="hero-cta">
@@ -48,13 +53,14 @@ function overview(): string {
       <a class="btn" href="mailto:${esc(resume.email)}">Email</a>
       ${resume.archiveLinks.map((l) => link(l, 'btn subtle', 'GSoC Archive \u2197')).join('')}
     </div>
-    <div class="highlights-grid">${highlights}</div>`;
+    <div class="highlights-grid">${highlights}</div>
+    <div class="scroll-cue" id="scrollCue">&darr; Scroll to drive through Autonomy, Teaching, Networks &amp; Systems</div>`;
 }
 
 function experience(): string {
   const items = resume.experience
     .map((e) => {
-      const meta = experienceScene(e);
+      const { zone, kicker } = classifyExperience(e);
       const bullets = e.bullets
         .map((b) => {
           const head = b.title
@@ -67,23 +73,30 @@ function experience(): string {
         e.domain || e.stack
           ? `<div class="meta2">${tag(e.domain)}${e.stack ? `<span class="stack">${esc(e.stack)}</span>` : ''}</div>`
           : '';
-      const links = e.links ? `<p class="links">${e.links.map((l) => link(l)).join(' \u00b7 ')}</p>` : '';
-      return `<article class="item exp-card" data-scene="${meta.scene}" data-org="${esc(e.org)}">
-        <div class="exp-signal">${meta.tag}</div>
+      const linksHtml = e.links ? e.links.map((l) => link(l)).join(' \u00b7 ') : '';
+      const glitchBtn =
+        zone === 'systems'
+          ? '<button type="button" class="glitch-replay" data-replay-glitch>Replay Wayland glitch &#8635;</button>'
+          : '';
+      const footer =
+        linksHtml || glitchBtn ? `<div class="links">${linksHtml}${glitchBtn}</div>` : '';
+
+      return `<article class="item exp-card" data-exp-zone="${zone}">
+        <div class="exp-kicker">${kicker}</div>
         <header><h3>${esc(e.org)}</h3><span class="dates">${esc(e.start)} \u2013 ${esc(e.end)}</span></header>
         <div class="meta">${esc(e.role)} \u00b7 ${esc(e.location)}</div>
         ${metaRow}
-        <ul>${bullets}</ul>${links}
+        <ul>${bullets}</ul>${footer}
       </article>`;
     })
     .join('');
-  return `<div class="timeline">${items}</div>`;
+  return `<div class="exp-stream">${items}</div>`;
 }
 
 function projects(): string {
   const cards = resume.projects
     .map(
-      (p) => `<article class="item proj-card" data-domain="${esc(p.domain)}">
+      (p) => `<article class="item">
         <header><h3>${esc(p.name)}</h3>${tag(p.domain)}</header>
         <div class="meta2"><span class="stack">${esc(p.stack)}</span></div>
         <p>${esc(p.text)}</p>
@@ -123,7 +136,7 @@ function skills(): string {
   const groups = resume.skills
     .map(
       (g) =>
-        `<div class="skill-card" data-skill-group="${esc(g.group)}"><h4>${esc(g.group)}</h4><div class="chips">${g.items.map((i) => `<span class="tag">${esc(i)}</span>`).join('')}</div></div>`,
+        `<div class="skill-card"><h4>${esc(g.group)}</h4><div class="chips">${g.items.map((i) => `<span class="tag">${esc(i)}</span>`).join('')}</div></div>`,
     )
     .join('');
   return `<div class="skills-grid">${groups}</div><p class="note">${esc(resume.skillsNote)}</p>`;
@@ -196,9 +209,9 @@ export function renderPortfolio(order: StationId[]): string {
   return order
     .map((id, idx) => {
       if (id === 'overview') {
-        return `<section id="sec-overview" class="section-block hero" data-station="overview">${overview()}</section>`;
+        return `<section id="sec-overview" class="chapter chapter-overview" data-station="overview">${overview()}</section>`;
       }
-      return `<section id="sec-${id}" class="section-block" data-station="${id}">
+      return `<section id="sec-${id}" class="chapter chapter-${id}" data-station="${id}">
         <div class="section-head">
           <span class="section-num">${String(idx).padStart(2, '0')}</span>
           <h2>${esc(sectionTitle(id))}</h2>
